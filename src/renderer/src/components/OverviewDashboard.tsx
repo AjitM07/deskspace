@@ -218,9 +218,6 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-lg font-semibold tracking-tight text-white">Overview</h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 text-[12px] font-medium text-zinc-300">
-              {activeProfile?.name ?? 'Default Profile'}
-            </span>
           </div>
         </div>
 
