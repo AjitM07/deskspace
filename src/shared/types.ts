@@ -53,9 +53,6 @@ export interface ScoringWeights {
 
 export interface GlobalShortcutsConfig {
   toggleControlCentre: string;
-  quickAddTask: string;
-  quickCreateNote: string;
-  togglePomodoro: string;
   toggleWidgetsVisibility: string;
   peekWidgets: string;
 }
@@ -71,9 +68,7 @@ export interface WeatherConfig {
 
 export interface IntegrationsConfig {
   githubUsername: string;
-  githubToken: string;
   leetcodeUsername: string;
-  codeforcesHandle: string;
   hackerrankUsername: string;
 }
 

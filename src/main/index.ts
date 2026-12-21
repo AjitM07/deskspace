@@ -122,7 +122,7 @@ if (!gotLock) {
 
     const integrationsService = new IntegrationsService(settingsRepo, weatherRepo, codingRepo);
     const backupService = new BackupService(db, dbPath, backupDir);
-    const shortcutsManager = new ShortcutsManager(settingsRepo, windowManager, timerEngine);
+    const shortcutsManager = new ShortcutsManager(settingsRepo, windowManager);
 
     const shutdown = () => {
       if (isQuitting) return;

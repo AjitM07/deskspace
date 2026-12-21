@@ -77,8 +77,6 @@ export const ControlCentre: React.FC = () => {
   const [galleryCategory, setGalleryCategory] = useState<GalleryCategory>('All');
   const [newProfileName, setNewProfileName] = useState('');
   const [gallerySizeChoice, setGallerySizeChoice] = useState<Record<string, WidgetSizePreset>>({});
-  const [cityQuery, setCityQuery] = useState('');
-  const [cityResults, setCityResults] = useState<Array<{ name: string; country: string; lat: number; lon: number }>>([]);
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -932,7 +930,7 @@ export const ControlCentre: React.FC = () => {
               <div>
                 <h1 className="text-lg font-semibold tracking-tight text-white">System, Integrations & Backups</h1>
                 <p className="text-xs text-zinc-400">
-                  Configure Windows startup, global shortcuts, weather location, developer profiles, and local backups.
+                  Configure Windows startup, global shortcuts, developer profiles, and local backups.
                 </p>
               </div>
 
@@ -970,9 +968,6 @@ export const ControlCentre: React.FC = () => {
                     {(
                       [
                         ['toggleControlCentre', 'Open Control Centre'],
-                        ['quickAddTask', 'Quick Add Task'],
-                        ['quickCreateNote', 'Quick Create Note'],
-                        ['togglePomodoro', 'Toggle Focus Timer'],
                         ['toggleWidgetsVisibility', 'Show/Hide Widgets'],
                         ['peekWidgets', 'Peek Widgets Forward'],
                       ] as const
@@ -1050,24 +1045,6 @@ export const ControlCentre: React.FC = () => {
                         />
                       </label>
                       <label>
-                        GitHub Token (optional)
-                        <input
-                          type="password"
-                          value={draftSettings.integrations.githubToken}
-                          onChange={(e) =>
-                            setDraftSettings((prev) =>
-                              prev
-                                ? {
-                                  ...prev,
-                                  integrations: { ...prev.integrations, githubToken: e.target.value },
-                                }
-                                : prev
-                            )
-                          }
-                          className={`${INPUT_CLS} mt-1 w-full`}
-                        />
-                      </label>
-                      <label>
                         LeetCode Username
                         <input
                           type="text"
@@ -1085,28 +1062,10 @@ export const ControlCentre: React.FC = () => {
                           className={`${INPUT_CLS} mt-1 w-full`}
                         />
                       </label>
-                      <label>
-                        Codeforces Handle
-                        <input
-                          type="text"
-                          value={draftSettings.integrations.codeforcesHandle}
-                          onChange={(e) =>
-                            setDraftSettings((prev) =>
-                              prev
-                                ? {
-                                  ...prev,
-                                  integrations: { ...prev.integrations, codeforcesHandle: e.target.value },
-                                }
-                                : prev
-                            )
-                          }
-                          className={`${INPUT_CLS} mt-1 w-full`}
-                        />
-                      </label>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                      <div className="font-semibold text-white">Weather City ({settings.weather.city})</div>
+                      <div className="font-semibold text-white">Temperature Unit</div>
                       <div className="flex rounded-lg border border-white/[0.08] bg-[#0A0C10] p-0.5 text-[12px]">
                         {(['celsius', 'fahrenheit'] as const).map((unit) => (
                           <button
@@ -1127,52 +1086,6 @@ export const ControlCentre: React.FC = () => {
                         ))}
                       </div>
                     </div>
-                    <div className="flex gap-1.5">
-                      <input
-                        type="text"
-                        value={cityQuery}
-                        onChange={(e) => setCityQuery(e.target.value)}
-                        placeholder="Search city..."
-                        className={`${INPUT_CLS} flex-1`}
-                      />
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          setCityResults(await window.deskspace.weather.searchCity(cityQuery));
-                        }}
-                        className={BTN_GLASS}
-                      >
-                        Search
-                      </button>
-                    </div>
-                    {cityResults.length > 0 && (
-                      <div className="space-y-1">
-                        {cityResults.map((c, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={async () => {
-                              await updateSettings(
-                                {
-                                  weather: {
-                                    ...draftSettings.weather,
-                                    city: c.name,
-                                    lat: c.lat,
-                                    lon: c.lon,
-                                  },
-                                },
-                                `Weather location saved: ${c.name}, ${c.country}.`
-                              );
-                              await window.deskspace.weather.get(true);
-                              setCityResults([]);
-                            }}
-                            className="block w-full rounded-lg border border-white/[0.06] bg-[#0D0F14] px-2.5 py-1.5 text-left text-zinc-200 hover:border-white/[0.15]"
-                          >
-                            {c.name}, {c.country} ({c.lat.toFixed(2)}, {c.lon.toFixed(2)})
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
 
                   <div className="flex justify-end border-t border-white/[0.06] pt-3">

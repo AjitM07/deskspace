@@ -589,9 +589,6 @@ export function registerIpcHandlers(ctx: AppContext): void {
 
   // Weather
   ipcMain.handle('weather:get', (_e, force = false) => ctx.integrationsService.fetchWeather(Boolean(force)));
-  ipcMain.handle('weather:search-city', (_e, q: string) =>
-    ctx.integrationsService.searchCityCoordinates(z.string().max(100).parse(q))
-  );
 
   // Quick Links & Secure OS Launchers
   ipcMain.handle('links:list', (_e, groupName?: 'general' | 'developer') => ctx.quickLinkRepo.list(groupName));

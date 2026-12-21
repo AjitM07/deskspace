@@ -1,13 +1,11 @@
 import { globalShortcut } from 'electron';
 import { SettingsRepository } from './db/repositories/settingsRepo';
-import { TimerEngine } from './services/timerEngine';
 import { WindowManager } from './windows/windowManager';
 
 export class ShortcutsManager {
   constructor(
     private readonly settingsRepo: SettingsRepository,
-    private readonly windowManager: WindowManager,
-    private readonly timerEngine: TimerEngine
+    private readonly windowManager: WindowManager
   ) {}
 
   registerAll(): { registered: string[]; failed: string[] } {
@@ -29,20 +27,6 @@ export class ShortcutsManager {
 
     bind(shortcuts.toggleControlCentre, () => {
       this.windowManager.openControlCentre('overview');
-    });
-
-    bind(shortcuts.quickAddTask, () => {
-      this.windowManager.openControlCentre('tasks');
-      this.windowManager.broadcast('shortcut:action', 'quick-add-task');
-    });
-
-    bind(shortcuts.quickCreateNote, () => {
-      this.windowManager.openControlCentre('notes');
-      this.windowManager.broadcast('shortcut:action', 'quick-create-note');
-    });
-
-    bind(shortcuts.togglePomodoro, () => {
-      this.timerEngine.togglePomodoro();
     });
 
     bind(shortcuts.toggleWidgetsVisibility, () => {

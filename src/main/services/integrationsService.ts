@@ -160,80 +160,14 @@ export class IntegrationsService {
     }
   }
 
-  async searchCityCoordinates(query: string): Promise<Array<{ name: string; country: string; lat: number; lon: number }>> {
-    if (!query.trim()) return [];
-    const res = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query.trim())}&count=5&language=en&format=json`,
-      { signal: AbortSignal.timeout(6000) }
-    );
-    if (!res.ok) return [];
-    const j = (await res.json()) as {
-      results?: Array<{ name: string; country?: string; latitude: number; longitude: number }>;
-    };
-    return (j.results ?? []).map((r) => ({
-      name: r.name,
-      country: r.country ?? '',
-      lat: r.latitude,
-      lon: r.longitude,
-    }));
-  }
-
   async syncGitHub(): Promise<{ syncedDays: number; message: string }> {
-    const { githubUsername, githubToken } = this.settingsRepo.get().integrations;
+    const { githubUsername } = this.settingsRepo.get().integrations;
     const username = githubUsername.trim();
     if (!username) {
       throw new Error('Configure your GitHub username in Control Centre > Settings first.');
     }
 
-    if (githubToken.trim()) {
-      const gql = {
-        query: `query($login:String!) { user(login:$login) { contributionsCollection { contributionCalendar { weeks { contributionDays { date contributionCount } } } } } }`,
-        variables: { login: username },
-      };
-      const res = await fetch('https://api.github.com/graphql', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${githubToken.trim()}`,
-          'User-Agent': 'DESKSPACE-Desktop',
-        },
-        body: JSON.stringify(gql),
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!res.ok) {
-        throw new Error(`GitHub GraphQL returned HTTP ${res.status}`);
-      }
-      const data = (await res.json()) as {
-        data?: {
-          user?: {
-            contributionsCollection?: {
-              contributionCalendar?: {
-                weeks: Array<{
-                  contributionDays: Array<{ date: string; contributionCount: number }>;
-                }>;
-              };
-            };
-          };
-        };
-      };
-      const weeks = data.data?.user?.contributionsCollection?.contributionCalendar?.weeks ?? [];
-      let syncedDays = 0;
-      for (const w of weeks) {
-        for (const d of w.contributionDays) {
-          if (d.contributionCount > 0) {
-            this.codingRepo.upsertLog({
-              dateKey: d.date,
-              source: 'github',
-              commits: d.contributionCount,
-            });
-            syncedDays++;
-          }
-        }
-      }
-      return { syncedDays, message: `Synced ${syncedDays} active GitHub days via GraphQL.` };
-    }
-
-    // Fallback: public GitHub events API (no token required, up to recent 90 days)
+    // Public GitHub events API (up to recent 90 days)
     const res = await fetch(
       `https://api.github.com/users/${encodeURIComponent(username)}/events/public?per_page=100`,
       {
@@ -270,7 +204,7 @@ export class IntegrationsService {
 
     return {
       syncedDays: countsByDay.size,
-      message: `Synced ${countsByDay.size} recent GitHub activity days (public API). Add a GitHub token for full 365-day graph.`,
+      message: `Synced ${countsByDay.size} recent GitHub activity days (public API).`,
     };
   }
 

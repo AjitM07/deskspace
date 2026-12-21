@@ -24,16 +24,26 @@ export class SettingsRepository {
           ...(parsed.scoringWeights ?? {}),
         },
         shortcuts: {
-          ...DEFAULT_APP_SETTINGS.shortcuts,
-          ...(parsed.shortcuts ?? {}),
+          toggleControlCentre:
+            parsed.shortcuts?.toggleControlCentre ?? DEFAULT_APP_SETTINGS.shortcuts.toggleControlCentre,
+          toggleWidgetsVisibility:
+            parsed.shortcuts?.toggleWidgetsVisibility ??
+            DEFAULT_APP_SETTINGS.shortcuts.toggleWidgetsVisibility,
+          peekWidgets:
+            parsed.shortcuts?.peekWidgets ?? DEFAULT_APP_SETTINGS.shortcuts.peekWidgets,
         },
         weather: {
           ...DEFAULT_APP_SETTINGS.weather,
           ...(parsed.weather ?? {}),
         },
         integrations: {
-          ...DEFAULT_APP_SETTINGS.integrations,
-          ...(parsed.integrations ?? {}),
+          githubUsername:
+            parsed.integrations?.githubUsername ?? DEFAULT_APP_SETTINGS.integrations.githubUsername,
+          leetcodeUsername:
+            parsed.integrations?.leetcodeUsername ?? DEFAULT_APP_SETTINGS.integrations.leetcodeUsername,
+          hackerrankUsername:
+            parsed.integrations?.hackerrankUsername ??
+            DEFAULT_APP_SETTINGS.integrations.hackerrankUsername,
         },
       };
     } catch {
@@ -52,16 +62,22 @@ export class SettingsRepository {
         ...(partial.scoringWeights ?? {}),
       },
       shortcuts: {
-        ...current.shortcuts,
-        ...(partial.shortcuts ?? {}),
+        toggleControlCentre:
+          partial.shortcuts?.toggleControlCentre ?? current.shortcuts.toggleControlCentre,
+        toggleWidgetsVisibility:
+          partial.shortcuts?.toggleWidgetsVisibility ?? current.shortcuts.toggleWidgetsVisibility,
+        peekWidgets: partial.shortcuts?.peekWidgets ?? current.shortcuts.peekWidgets,
       },
       weather: {
         ...current.weather,
         ...(partial.weather ?? {}),
       },
       integrations: {
-        ...current.integrations,
-        ...(partial.integrations ?? {}),
+        githubUsername: partial.integrations?.githubUsername ?? current.integrations.githubUsername,
+        leetcodeUsername:
+          partial.integrations?.leetcodeUsername ?? current.integrations.leetcodeUsername,
+        hackerrankUsername:
+          partial.integrations?.hackerrankUsername ?? current.integrations.hackerrankUsername,
       },
     };
     const now = Date.now();

@@ -41,7 +41,6 @@ const api = {
     info: (): Promise<{ version: string; isPackaged: boolean; dataDir: string; platform: string }> =>
       ipcRenderer.invoke('app:info'),
     onNavTab: (cb: (tab: string) => void) => subscribe<string>('nav:tab', cb),
-    onShortcutAction: (cb: (action: string) => void) => subscribe<string>('shortcut:action', cb),
   },
   settings: {
     get: (): Promise<AppSettings> => ipcRenderer.invoke('settings:get'),
@@ -180,8 +179,6 @@ const api = {
   },
   weather: {
     get: (force = false): Promise<WeatherData | null> => ipcRenderer.invoke('weather:get', force),
-    searchCity: (q: string): Promise<Array<{ name: string; country: string; lat: number; lon: number }>> =>
-      ipcRenderer.invoke('weather:search-city', q),
   },
   links: {
     list: (groupName?: 'general' | 'developer'): Promise<QuickLinkItem[]> =>

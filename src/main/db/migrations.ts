@@ -30,9 +30,6 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   },
   shortcuts: {
     toggleControlCentre: 'CommandOrControl+Shift+Space',
-    quickAddTask: 'CommandOrControl+Shift+T',
-    quickCreateNote: 'CommandOrControl+Shift+N',
-    togglePomodoro: 'CommandOrControl+Shift+P',
     toggleWidgetsVisibility: 'CommandOrControl+Shift+H',
     peekWidgets: 'Alt+Shift+Space',
   },
@@ -46,9 +43,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   },
   integrations: {
     githubUsername: '',
-    githubToken: '',
     leetcodeUsername: 'ajit_m07',
-    codeforcesHandle: '',
     hackerrankUsername: '',
   },
   dailyGoalFocusMinutes: 120,
