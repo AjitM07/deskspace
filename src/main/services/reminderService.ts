@@ -1,3 +1,4 @@
+import { powerMonitor } from 'electron';
 import { CalendarRepository } from '../db/repositories/calendarRepo';
 import { HabitRepository } from '../db/repositories/habitRepo';
 import { TaskRepository } from '../db/repositories/taskRepo';
@@ -5,6 +6,7 @@ import { toLocalDateKey } from '../utils/dateKey';
 
 export class ReminderService {
   private timer: NodeJS.Timeout | null = null;
+  private isPaused = false;
   private notifiedHabitToday = new Set<string>();
   private lastHabitDayKey = toLocalDateKey();
 
@@ -15,10 +17,33 @@ export class ReminderService {
     private readonly onNotify: (title: string, body: string) => void
   ) {}
 
+  private getPollIntervalMs(): number {
+    try {
+      return powerMonitor.isOnBatteryPower() ? 60_000 : 30_000;
+    } catch {
+      return 30_000;
+    }
+  }
+
   start(): void {
-    if (this.timer) return;
+    if (this.timer || this.isPaused) return;
     this.check();
-    this.timer = setInterval(() => this.check(), 30_000);
+    this.timer = setInterval(() => this.check(), this.getPollIntervalMs());
+  }
+
+  setPaused(paused: boolean): void {
+    this.isPaused = paused;
+    if (paused) {
+      this.stop();
+    } else {
+      this.start();
+    }
+  }
+
+  refreshPowerPolicy(): void {
+    if (this.isPaused || !this.timer) return;
+    this.stop();
+    this.timer = setInterval(() => this.check(), this.getPollIntervalMs());
   }
 
   stop(): void {

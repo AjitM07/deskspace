@@ -55,8 +55,8 @@ function renderMiniContent(type: WidgetType): React.ReactNode {
             })}
             <line x1="30" y1="30" x2="22" y2="21" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
             <line x1="30" y1="30" x2="43" y2="29" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
-            <line x1="30" y1="30" x2="36" y2="45" stroke="#ef4444" strokeWidth="1" strokeLinecap="round" />
-            <circle cx="30" cy="30" r="1.8" fill="#ef4444" />
+            <line x1="30" y1="30" x2="36" y2="45" stroke="var(--ds-accent)" strokeWidth="1" strokeLinecap="round" />
+            <circle cx="30" cy="30" r="1.8" fill="var(--ds-accent)" />
           </svg>
         </div>
       );
@@ -84,7 +84,7 @@ function renderMiniContent(type: WidgetType): React.ReactNode {
             ))}
           </div>
           <div className="flex items-center gap-1.5 rounded-md bg-white/[0.06] px-2 py-0.5 text-[10px] text-white/75">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ds-accent)]" />
             <span className="truncate">10:00 System Architecture</span>
           </div>
         </div>
@@ -123,7 +123,7 @@ function renderMiniContent(type: WidgetType): React.ReactNode {
           <div className="space-y-1 text-[10px] leading-tight text-white/65">
             <div className="font-medium text-white/85"># System Notes</div>
             <div className="truncate">• Cache invalidation via LRU</div>
-            <div className="truncate rounded bg-black/35 px-1.5 py-0.5 font-mono text-[9px] text-emerald-300/90">
+            <div className="truncate rounded bg-black/35 px-1.5 py-0.5 font-mono text-[9px] text-[var(--ds-accent)]">
               const focus = true;
             </div>
           </div>
@@ -187,16 +187,16 @@ function renderMiniContent(type: WidgetType): React.ReactNode {
           <div className="text-[12px] font-semibold">Developer</div>
           <div className="grid grid-cols-2 gap-1.5 text-[10px]">
             <div className="flex items-center gap-1 truncate rounded-md bg-white/[0.08] px-2 py-1">
-              <Code2 className="h-3 w-3 shrink-0 text-sky-300" /> VS Code
+              <Code2 className="h-3 w-3 shrink-0 text-[var(--ds-accent)]" /> VS Code
             </div>
             <div className="flex items-center gap-1 truncate rounded-md bg-white/[0.08] px-2 py-1">
-              <Terminal className="h-3 w-3 shrink-0 text-emerald-300" /> Terminal
+              <Terminal className="h-3 w-3 shrink-0 text-[var(--ds-accent)]" /> Terminal
             </div>
             <div className="flex items-center gap-1 truncate rounded-md bg-white/[0.08] px-2 py-1">
               <Github className="h-3 w-3 shrink-0 text-white/85" /> GitHub
             </div>
             <div className="flex items-center gap-1 truncate rounded-md bg-white/[0.08] px-2 py-1">
-              <Folder className="h-3 w-3 shrink-0 text-amber-300" /> Projects
+              <Folder className="h-3 w-3 shrink-0 text-[var(--ds-accent)]" /> Projects
             </div>
           </div>
         </div>
@@ -231,7 +231,7 @@ function renderMiniContent(type: WidgetType): React.ReactNode {
         <div className="flex h-full flex-col justify-between gap-1">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-semibold">Weather</span>
-            <CloudSun className="h-4 w-4 text-amber-200" />
+            <CloudSun className="h-4 w-4 text-[var(--ds-accent)]" />
           </div>
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-xl font-semibold tabular-nums leading-none">24°</span>

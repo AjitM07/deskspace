@@ -5,7 +5,26 @@ import { useElementSize } from '../hooks/useElementSize';
 import { useWidgetAction } from '../hooks/useWidgetAction';
 import { toLocalDateKeyClient } from '../utils/formatters';
 
-const EVENT_COLORS = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EC4899'];
+const EVENT_COLOR_TOKENS = ['accent', 'muted', 'light', 'subtle'] as const;
+
+function resolveEventColor(color?: string | null): string {
+  switch (color) {
+    case 'muted':
+      return 'var(--ds-accent-muted)';
+    case 'light':
+      return 'rgba(255, 255, 255, 0.85)';
+    case 'subtle':
+      return 'rgba(255, 255, 255, 0.48)';
+    case 'accent':
+    case '#8B5CF6':
+    case '#3B82F6':
+    case '#10B981':
+    case '#F59E0B':
+    case '#EC4899':
+    default:
+      return 'var(--ds-accent)';
+  }
+}
 
 function eventOccursOnDate(ev: CalendarEvent, dayStart: Date): boolean {
   const evDate = new Date(ev.startAt);
@@ -30,7 +49,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
   const [showAdd, setShowAdd] = useState(false);
 
   const [title, setTitle] = useState('');
-  const [color, setColor] = useState(EVENT_COLORS[0]);
+  const [color, setColor] = useState<string>(EVENT_COLOR_TOKENS[0]);
 
   const viewMode = (widget.config?.viewMode as 'month' | 'week' | 'agenda') ?? 'month';
 
@@ -179,12 +198,12 @@ export const CalendarWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
           />
           <div className="flex flex-wrap items-center gap-1.5">
             <div className="flex items-center gap-1">
-              {EVENT_COLORS.map((c) => (
+              {EVENT_COLOR_TOKENS.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setColor(c)}
-                  style={{ backgroundColor: c }}
+                  style={{ backgroundColor: resolveEventColor(c) }}
                   className={`h-3 w-3 rounded-full ${color === c ? 'ring-2 ring-white' : 'opacity-65'}`}
                 />
               ))}
@@ -202,7 +221,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
               </button>
               <button
                 type="submit"
-                className="rounded-full bg-violet-500 px-2.5 py-0.5 text-[12px] font-medium text-white transition hover:bg-violet-400"
+                className="rounded-full bg-[var(--ds-accent)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--ds-accent-fg)] transition hover:opacity-90"
               >
                 Add
               </button>
@@ -231,9 +250,9 @@ export const CalendarWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
                 onClick={() => setSelectedDate(d)}
                 className={`relative flex ${calCellClass} flex-col items-center justify-center rounded-full transition-colors ${
                   isSelected
-                    ? 'bg-rose-500 font-semibold text-white'
+                    ? 'bg-[var(--ds-accent)] font-semibold text-[var(--ds-accent-fg)] shadow-sm'
                     : isToday
-                    ? 'bg-white/15 font-semibold text-rose-300'
+                    ? 'bg-[var(--ds-accent-soft)] font-semibold text-[var(--ds-accent)]'
                     : isCurrentMonth
                     ? 'hover:bg-white/10'
                     : 'opacity-30 hover:bg-white/5'
@@ -243,7 +262,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
                 {dayEvents.length > 0 && !isSelected && (
                   <span
                     className="absolute bottom-0.5 h-1 w-1 rounded-full"
-                    style={{ backgroundColor: dayEvents[0].color }}
+                    style={{ backgroundColor: resolveEventColor(dayEvents[0].color) }}
                   />
                 )}
               </button>
@@ -266,9 +285,9 @@ export const CalendarWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
                 onClick={() => setSelectedDate(d)}
                 className={`relative flex min-w-0 flex-col items-center rounded-xl px-0.5 py-1.5 transition-colors ${
                   isSelected
-                    ? 'bg-rose-500 text-white'
+                    ? 'bg-[var(--ds-accent)] font-semibold text-[var(--ds-accent-fg)] shadow-sm'
                     : isToday
-                      ? 'bg-white/15 text-rose-300'
+                      ? 'bg-[var(--ds-accent-soft)] font-semibold text-[var(--ds-accent)]'
                       : 'bg-white/5 hover:bg-white/10'
                 }`}
               >
@@ -279,7 +298,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
                 {dayEvents.length > 0 && !isSelected && (
                   <span
                     className="mt-0.5 h-1 w-1 rounded-full"
-                    style={{ backgroundColor: dayEvents[0].color }}
+                    style={{ backgroundColor: resolveEventColor(dayEvents[0].color) }}
                   />
                 )}
               </button>
@@ -297,7 +316,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
           (viewMode === 'agenda' ? upcomingEvents : selectedDayEvents).map((ev) => (
             <div key={ev.id} className="group flex items-center justify-between gap-2 py-1.5 text-sm">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="h-2.5 w-1 shrink-0 rounded-full" style={{ backgroundColor: ev.color }} />
+                <span className="h-2.5 w-1 shrink-0 rounded-full" style={{ backgroundColor: resolveEventColor(ev.color) }} />
                 <div className="min-w-0">
                   <div className="truncate font-medium">{ev.title}</div>
                   <div className="text-[11px] leading-tight text-[var(--ds-text-secondary)]">
@@ -312,7 +331,7 @@ export const CalendarWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
               <button
                 type="button"
                 onClick={() => void window.deskspace.calendar.deleteEvent(ev.id)}
-                className="rounded-full p-1 opacity-0 group-hover:opacity-100 hover:text-rose-400"
+                className="rounded-full p-1 opacity-0 group-hover:opacity-100 hover:bg-white/15 hover:text-[var(--ds-text-primary)]"
               >
                 <Trash2 className="h-3 w-3" />
               </button>

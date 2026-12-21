@@ -107,7 +107,7 @@ export const ProductivityScoreWidget: React.FC<{ widget: WidgetInstance }> = ({ 
           </span>
           <span className="text-xs text-[var(--ds-text-secondary)]">/ 100</span>
           {delta !== null && (
-            <span className={`text-xs font-medium ${delta >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+            <span className={`text-xs font-medium ${delta >= 0 ? 'text-[var(--ds-accent)]' : 'text-[var(--ds-text-secondary)]'}`}>
               {delta >= 0 ? `+${delta}` : delta}
             </span>
           )}
@@ -115,16 +115,16 @@ export const ProductivityScoreWidget: React.FC<{ widget: WidgetInstance }> = ({ 
 
         <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[13px] text-[var(--ds-text-secondary)]">
           <span className="flex shrink-0 items-center gap-0.5">
-            <TrendingUp className="h-3.5 w-3.5 text-violet-300" /> Avg {overview.weeklyAverage}
+            <TrendingUp className="h-3.5 w-3.5 text-[var(--ds-accent)]" /> Avg {overview.weeklyAverage}
           </span>
           <span className="flex shrink-0 items-center gap-0.5">
-            <Flame className="h-3.5 w-3.5 text-amber-300" /> {overview.streak}d
+            <Flame className="h-3.5 w-3.5 text-[var(--ds-accent)] opacity-85" /> {overview.streak}d
           </span>
           <span className="flex shrink-0 items-center gap-0.5">
-            <Award className="h-3.5 w-3.5 text-emerald-300" /> Best {bestValue}
+            <Award className="h-3.5 w-3.5 text-[var(--ds-accent)]" /> Best {bestValue}
           </span>
           {screenTotal > 0 && (
-            <span className="shrink-0 text-[12px] text-emerald-300/90">
+            <span className="shrink-0 text-[12px] text-[var(--ds-accent)] opacity-90">
               · {b.focusRatioPercent ?? 0}% focus
             </span>
           )}
@@ -177,9 +177,9 @@ export const ProductivityScoreWidget: React.FC<{ widget: WidgetInstance }> = ({ 
                     key={entry.dateKey}
                     fill={
                       entry.dateKey === overview.today.dateKey
-                        ? '#A78BFA'
+                        ? 'var(--ds-accent)'
                         : entry.score > 0
-                          ? 'rgba(167, 139, 250, 0.55)'
+                          ? 'var(--ds-accent-muted)'
                           : 'rgba(255, 255, 255, 0.14)'
                     }
                   />
@@ -204,9 +204,9 @@ export const ProductivityScoreWidget: React.FC<{ widget: WidgetInstance }> = ({ 
                   style={{
                     height: `${barH}px`,
                     backgroundColor: isToday
-                      ? '#A78BFA'
+                      ? 'var(--ds-accent)'
                       : entry.score > 0
-                        ? 'rgba(167, 139, 250, 0.55)'
+                        ? 'var(--ds-accent-muted)'
                         : 'rgba(255, 255, 255, 0.16)',
                   }}
                 />

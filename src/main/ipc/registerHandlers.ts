@@ -37,10 +37,12 @@ import { ProductivityService } from '../services/productivityService';
 import { ScreenTimeService } from '../services/screenTimeService';
 import { SystemMonitorService } from '../services/systemMonitorService';
 import { TimerEngine } from '../services/timerEngine';
+import { WallpaperAccentService } from '../services/wallpaperAccentService';
 import { ShortcutsManager } from '../shortcuts';
 import { TrayManager } from '../tray';
 import { toLocalDateKey } from '../utils/dateKey';
 import { WindowManager } from '../windows/windowManager';
+import { syncWindowsStartup } from '../win32/startupManager';
 
 export interface AppContext {
   dataDir: string;
@@ -60,6 +62,7 @@ export interface AppContext {
   systemMonitorService: SystemMonitorService;
   productivityService: ProductivityService;
   integrationsService: IntegrationsService;
+  wallpaperAccentService: WallpaperAccentService;
   backupService: BackupService;
   windowManager: WindowManager;
   trayManager: TrayManager;
@@ -151,6 +154,12 @@ export function registerIpcHandlers(ctx: AppContext): void {
 
   // Settings
   ipcMain.handle('settings:get', () => ctx.settingsRepo.get());
+  ipcMain.handle('settings:sync-wallpaper-accent', () => {
+    ctx.wallpaperAccentService.syncNow(true);
+    const next = ctx.settingsRepo.get();
+    ctx.windowManager.broadcast('settings:changed', next);
+    return next;
+  });
   ipcMain.handle('settings:preview', (_e, partial?: Partial<AppSettings> | null) => {
     if (!partial) {
       return ctx.windowManager.setAppearancePreview(null);
@@ -176,7 +185,7 @@ export function registerIpcHandlers(ctx: AppContext): void {
     ctx.windowManager.setAppearancePreview(null);
 
     if (prev.launchAtStartup !== next.launchAtStartup && app.isPackaged) {
-      app.setLoginItemSettings({ openAtLogin: next.launchAtStartup });
+      syncWindowsStartup(next.launchAtStartup);
     }
     if (
       prev.layeringMode !== next.layeringMode ||
@@ -190,9 +199,6 @@ export function registerIpcHandlers(ctx: AppContext): void {
     }
     if (prev.widgetsVisible !== next.widgetsVisible) {
       ctx.windowManager.syncAllWidgets();
-    }
-    if (prev.systemMonitorIntervalMs !== next.systemMonitorIntervalMs) {
-      ctx.systemMonitorService.start(next.systemMonitorIntervalMs);
     }
     if (JSON.stringify(prev.shortcuts) !== JSON.stringify(next.shortcuts)) {
       ctx.shortcutsManager.registerAll();

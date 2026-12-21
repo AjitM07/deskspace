@@ -8,6 +8,7 @@ import { openDatabase } from '../src/main/db/sqlite';
 import { extractLeetCodeUsername } from '../src/main/services/integrationsService';
 import { classifyApplication } from '../src/main/services/screenTimeService';
 import { TimerEngine } from '../src/main/services/timerEngine';
+import { extractHarmonicAccentFromBgra } from '../src/main/services/wallpaperAccentService';
 import {
   clampResizeBoundsWithGap,
   rectsOverlapWithGap,
@@ -133,5 +134,32 @@ describe('TimerEngine, Classifier & Validation', () => {
     );
     expect(resized.x + resized.width + 20).toBeLessThanOrEqual(neighbor.x);
     expect(resized.width).toBe(340);
+  });
+
+  it('extracts harmonious wallpaper accents and falls back to neutral for grayscale wallpapers', () => {
+    // 4 grayscale BGRA pixels -> crisp silver neutral fallback
+    const gray = Buffer.from([
+      40, 40, 40, 255,
+      80, 80, 80, 255,
+      120, 120, 120, 255,
+      160, 160, 160, 255,
+    ]);
+    expect(extractHarmonicAccentFromBgra(gray, 4)).toBe('#E4E4E7');
+
+    // Warm golden-amber wallpaper (BGRA: B=40, G=160, R=230) -> muted luminous gold (R > G > B)
+    const warm = Buffer.alloc(16);
+    for (let i = 0; i < 4; i++) {
+      warm[i * 4] = 40;
+      warm[i * 4 + 1] = 160;
+      warm[i * 4 + 2] = 230;
+      warm[i * 4 + 3] = 255;
+    }
+    const warmHex = extractHarmonicAccentFromBgra(warm, 4);
+    expect(warmHex).toMatch(/^#[0-9A-F]{6}$/);
+    const wr = parseInt(warmHex.slice(1, 3), 16);
+    const wg = parseInt(warmHex.slice(3, 5), 16);
+    const wb = parseInt(warmHex.slice(5, 7), 16);
+    expect(wr).toBeGreaterThan(wg);
+    expect(wg).toBeGreaterThan(wb);
   });
 });

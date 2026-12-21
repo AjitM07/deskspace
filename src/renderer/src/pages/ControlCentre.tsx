@@ -851,6 +851,34 @@ export const ControlCentre: React.FC = () => {
                       className="mt-2 w-full accent-white"
                     />
                   </div>
+
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-[#0D0F14] px-3 py-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className="h-4 w-4 shrink-0 rounded-full border border-white/25 shadow-sm"
+                        style={{ backgroundColor: 'var(--ds-accent)' }}
+                      />
+                      <div className="min-w-0">
+                        <div className="font-medium text-white">Wallpaper-Adaptive Accent</div>
+                        <div className="truncate text-[11px] text-zinc-400">
+                          Auto-synced from your Windows background ({settings.accentColor})
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const synced = await window.deskspace.settings.syncWallpaperAccent();
+                        setSettings(synced);
+                        setDraftSettings(synced);
+                        applyThemeCssVars(synced);
+                        notifyBanner(`Accent synced to wallpaper (${synced.accentColor}).`);
+                      }}
+                      className={`${BTN_GLASS} shrink-0 px-2.5 py-1 text-[11px]`}
+                    >
+                      Resync
+                    </button>
+                  </div>
                 </div>
 
                 <div className={`${PANEL} space-y-3.5 p-4 text-xs`}>

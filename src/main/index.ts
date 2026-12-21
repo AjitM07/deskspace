@@ -22,10 +22,12 @@ import { ReminderService } from './services/reminderService';
 import { ScreenTimeService } from './services/screenTimeService';
 import { SystemMonitorService } from './services/systemMonitorService';
 import { TimerEngine } from './services/timerEngine';
+import { WallpaperAccentService } from './services/wallpaperAccentService';
 import { ShortcutsManager } from './shortcuts';
 import { TrayManager } from './tray';
 import { toLocalDateKey } from './utils/dateKey';
 import { WindowManager, resolvePreloadAndRendererPaths } from './windows/windowManager';
+import { syncWindowsStartup } from './win32/startupManager';
 import { win32Bridge } from './win32/win32Bridge';
 
 let isQuitting = false;
@@ -45,6 +47,8 @@ if (!gotLock) {
   app.quit();
 } else {
   app.setAppUserModelId('com.deskspace.app');
+  // Coalesce same-origin widget windows into shared renderer processes (~500 MB RAM savings)
+  app.commandLine.appendSwitch('renderer-process-limit', '2');
 
   let context: AppContext | null = null;
   let reminderService: ReminderService | null = null;
@@ -52,8 +56,12 @@ if (!gotLock) {
   let autoSyncTimer: NodeJS.Timeout | null = null;
   let dayRolloverTimer: NodeJS.Timeout | null = null;
 
-  app.on('second-instance', () => {
-    context?.windowManager.openControlCentre('overview');
+  app.on('second-instance', (_event, commandLine) => {
+    context?.windowManager.syncAllWidgets();
+    context?.windowManager.reapplyLayeringAll();
+    if (!commandLine.includes('--startup')) {
+      context?.windowManager.openControlCentre('overview');
+    }
   });
 
   app.on('window-all-closed', () => {
@@ -123,6 +131,9 @@ if (!gotLock) {
     const integrationsService = new IntegrationsService(settingsRepo, weatherRepo, codingRepo);
     const backupService = new BackupService(db, dbPath, backupDir);
     const shortcutsManager = new ShortcutsManager(settingsRepo, windowManager);
+    const wallpaperAccentService = new WallpaperAccentService(settingsRepo, () => {
+      windowManager.broadcast('settings:changed', settingsRepo.get());
+    });
 
     const shutdown = () => {
       if (isQuitting) return;
@@ -133,6 +144,7 @@ if (!gotLock) {
       reminderService?.stop();
       screenTimeService.stop();
       systemMonitorService.stop();
+      wallpaperAccentService.stop();
       timerEngine.dispose();
       shortcutsManager.dispose();
       trayManager.dispose();
@@ -175,6 +187,7 @@ if (!gotLock) {
       systemMonitorService,
       productivityService,
       integrationsService,
+      wallpaperAccentService,
       backupService,
       windowManager,
       trayManager,
@@ -184,13 +197,12 @@ if (!gotLock) {
     registerIpcHandlers(context);
 
     const settings = settingsRepo.get();
-    if (app.isPackaged) {
-      app.setLoginItemSettings({ openAtLogin: settings.launchAtStartup });
-    }
+    syncWindowsStartup(settings.launchAtStartup);
 
     trayManager.init();
     shortcutsManager.registerAll();
 
+    // Create & show desktop widgets FIRST before any heavy wallpaper/network startup work
     const arrangeFlag = db
       .prepare('SELECT value_json FROM app_settings WHERE key = ?')
       .get('needs_grid_arrange') as { value_json: string } | undefined;
@@ -203,13 +215,21 @@ if (!gotLock) {
     } else {
       windowManager.syncAllWidgets();
     }
+    windowManager.scheduleStartupStabilization();
 
-    // Open Control Centre on first launch or when requested via --open-control-centre
-    if (process.argv.includes('--open-control-centre') || !app.isPackaged) {
+    // Open Control Centre on explicit manual launch (not during Windows startup)
+    if (
+      (process.argv.includes('--open-control-centre') || !app.isPackaged) &&
+      !process.argv.includes('--startup')
+    ) {
       windowManager.openControlCentre('overview');
     }
 
-    reminderService.start();
+    // Defer secondary background tasks slightly so Windows login widget rendering gets immediate priority
+    setTimeout(() => {
+      wallpaperAccentService.start();
+      reminderService?.start();
+    }, 1500);
 
     if (process.argv.includes('--smoke-test')) {
       setTimeout(() => {
@@ -237,15 +257,7 @@ if (!gotLock) {
       }, 3000);
     }
 
-    // Periodic automatic backup every 6 hours + initial backup if none exists
-    if (backupService.listBackups().length === 0) {
-      void backupService.createSqliteBackup('auto');
-    }
-    autoBackupTimer = setInterval(() => {
-      void backupService.createSqliteBackup('auto');
-    }, 6 * 60 * 60 * 1000);
-
-    // Auto-sync LeetCode (@ajit_m07) & GitHub heatmap on launch and every 30 minutes
+    // Auto-sync LeetCode (@ajit_m07) & GitHub heatmap every 30 minutes
     const autoSyncCoding = async () => {
       const cfg = settingsRepo.get().integrations;
       let updated = false;
@@ -268,7 +280,18 @@ if (!gotLock) {
         windowManager.broadcast('productivity:changed', productivityService.getOverview());
       }
     };
-    void autoSyncCoding();
+
+    // Defer periodic initial backup & coding sync slightly so widget windows finish rendering first
+    setTimeout(() => {
+      if (isQuitting) return;
+      if (backupService.listBackups().length === 0) {
+        void backupService.createSqliteBackup('auto');
+      }
+      void autoSyncCoding();
+    }, 2500);
+    autoBackupTimer = setInterval(() => {
+      void backupService.createSqliteBackup('auto');
+    }, 6 * 60 * 60 * 1000);
     autoSyncTimer = setInterval(() => void autoSyncCoding(), 30 * 60_000);
 
     // Detect midnight / Monday rollover so daily 12 AM tasks, weekly productivity & coding reset at 00:00
@@ -288,21 +311,45 @@ if (!gotLock) {
 
     powerMonitor.on('suspend', () => {
       screenTimeService.setSystemSuspendedOrLocked(true);
+      windowManager.setPowerPaused(true);
+      reminderService?.setPaused(true);
+      wallpaperAccentService.setPaused(true);
     });
     powerMonitor.on('lock-screen', () => {
       screenTimeService.setSystemSuspendedOrLocked(true);
+      windowManager.setPowerPaused(true);
+      reminderService?.setPaused(true);
+      wallpaperAccentService.setPaused(true);
     });
     powerMonitor.on('resume', () => {
       screenTimeService.setSystemSuspendedOrLocked(false);
+      windowManager.setPowerPaused(false);
+      reminderService?.setPaused(false);
+      wallpaperAccentService.setPaused(false);
       timerEngine.recomputeClockValues(true);
       windowManager.broadcast('timer:snapshot', timerEngine.getSnapshot());
       windowManager.reapplyLayeringAll();
+      wallpaperAccentService.syncNow(false);
       checkDayRollover();
     });
     powerMonitor.on('unlock-screen', () => {
       screenTimeService.setSystemSuspendedOrLocked(false);
+      windowManager.setPowerPaused(false);
+      reminderService?.setPaused(false);
+      wallpaperAccentService.setPaused(false);
       windowManager.reapplyLayeringAll();
+      wallpaperAccentService.syncNow(false);
       checkDayRollover();
+    });
+    powerMonitor.on('on-battery', () => {
+      windowManager.refreshPowerPolicy();
+      reminderService?.refreshPowerPolicy();
+      wallpaperAccentService.refreshPowerPolicy();
+    });
+    powerMonitor.on('on-ac', () => {
+      windowManager.refreshPowerPolicy();
+      reminderService?.refreshPowerPolicy();
+      wallpaperAccentService.refreshPowerPolicy();
     });
 
     app.on('before-quit', () => {

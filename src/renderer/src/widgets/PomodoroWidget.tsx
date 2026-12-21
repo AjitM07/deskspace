@@ -156,16 +156,40 @@ export const PomodoroWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
       setSmoothRemMs(null);
       return;
     }
-    let rafId = 0;
-    const tick = () => {
+
+    let timerId: ReturnType<typeof setInterval> | null = null;
+
+    const update = () => {
+      if (document.hidden) return;
       const rem = Math.max(0, pomoTargetEnd - Date.now());
       setSmoothRemMs(rem);
-      if (rem > 0) {
-        rafId = window.requestAnimationFrame(tick);
+    };
+
+    const start = () => {
+      if (timerId) clearInterval(timerId);
+      if (document.hidden) return;
+      update();
+      // 8 Hz + CSS transition delivers continuous progress ring animation with ~88% fewer wakeups than 60Hz rAF
+      timerId = setInterval(update, 125);
+    };
+
+    const onVis = () => {
+      if (document.hidden) {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+      } else {
+        start();
       }
     };
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+
+    start();
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      if (timerId) clearInterval(timerId);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, [pomoStatus, pomoTargetEnd]);
 
   if (!snap) return <div className="text-xs opacity-60">Loading Focus...</div>;
@@ -248,12 +272,6 @@ export const PomodoroWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
           className="relative flex shrink-0 items-center justify-center"
         >
           <svg viewBox="0 0 100 100" className="h-full w-full">
-            <defs>
-              <linearGradient id={`pomo-grad-${widget.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#A855F7" />
-                <stop offset="100%" stopColor="#3B82F6" />
-              </linearGradient>
-            </defs>
             <circle
               cx="50"
               cy="50"
@@ -267,14 +285,15 @@ export const PomodoroWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
               cy="50"
               r={radius}
               fill="none"
-              stroke="rgba(255,255,255,0.88)"
+              stroke="var(--ds-accent)"
               strokeWidth="5"
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={dashOffset}
               transform="rotate(-90 50 50)"
+              style={{ transition: 'stroke-dashoffset 135ms linear' }}
             />
-            <circle cx={dotX} cy={dotY} r="3.2" fill="#FFFFFF" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" />
+            <circle cx={dotX} cy={dotY} r="3.2" fill="#FFFFFF" stroke="var(--ds-accent-soft)" strokeWidth="1.5" />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center px-2">
             <span className="mb-0.5 text-[12px] font-medium text-[var(--ds-text-secondary)]">

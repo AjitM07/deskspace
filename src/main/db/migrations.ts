@@ -7,7 +7,7 @@ import { DatabaseLike } from './sqlite';
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   themeMode: 'dark',
   widgetTheme: 'dark-glassmorphism',
-  accentColor: '#8B5CF6',
+  accentColor: '#E4E4E7',
   glassOpacity: 0.28,
   glassBlur: 0,
   cornerRadius: 'rounded',

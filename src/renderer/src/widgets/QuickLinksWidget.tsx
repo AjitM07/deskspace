@@ -114,7 +114,7 @@ export const QuickLinksWidget: React.FC<{ widget: WidgetInstance }> = ({ widget 
             <button
               type="button"
               onClick={() => void window.deskspace.links.delete(item.id)}
-              className="hidden shrink-0 rounded p-0.5 opacity-60 group-hover:block hover:text-rose-400 hover:opacity-100"
+              className="hidden shrink-0 rounded p-0.5 opacity-60 group-hover:block hover:bg-white/15 hover:text-[var(--ds-text-primary)] hover:opacity-100"
             >
               <Trash2 className="h-3 w-3" />
             </button>

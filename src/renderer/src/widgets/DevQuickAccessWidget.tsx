@@ -18,23 +18,23 @@ import { useWidgetAction } from '../hooks/useWidgetAction';
 function renderDevIcon(iconName: string) {
   switch (iconName) {
     case 'code':
-      return <Code2 className="h-3.5 w-3.5 text-sky-400" />;
+      return <Code2 className="h-3.5 w-3.5 text-[var(--ds-accent)] opacity-90" />;
     case 'terminal':
-      return <Terminal className="h-3.5 w-3.5 text-emerald-400" />;
+      return <Terminal className="h-3.5 w-3.5 text-[var(--ds-accent)] opacity-90" />;
     case 'git-branch':
-      return <GitBranch className="h-3.5 w-3.5 text-orange-400" />;
+      return <GitBranch className="h-3.5 w-3.5 text-[var(--ds-accent)] opacity-90" />;
     case 'github':
-      return <Github className="h-3.5 w-3.5 text-slate-200" />;
+      return <Github className="h-3.5 w-3.5 text-[var(--ds-text-primary)] opacity-90" />;
     case 'cpu':
-      return <Cpu className="h-3.5 w-3.5 text-amber-400" />;
+      return <Cpu className="h-3.5 w-3.5 text-[var(--ds-accent)] opacity-90" />;
     case 'trophy':
-      return <Trophy className="h-3.5 w-3.5 text-indigo-400" />;
+      return <Trophy className="h-3.5 w-3.5 text-[var(--ds-accent)] opacity-90" />;
     case 'award':
-      return <Award className="h-3.5 w-3.5 text-emerald-400" />;
+      return <Award className="h-3.5 w-3.5 text-[var(--ds-accent)] opacity-90" />;
     case 'folder':
-      return <Folder className="h-3.5 w-3.5 text-amber-300" />;
+      return <Folder className="h-3.5 w-3.5 text-[var(--ds-accent)] opacity-90" />;
     default:
-      return <Globe className="h-3.5 w-3.5 text-violet-300" />;
+      return <Globe className="h-3.5 w-3.5 text-[var(--ds-accent)] opacity-90" />;
   }
 }
 
@@ -124,7 +124,7 @@ export const DevQuickAccessWidget: React.FC<{ widget: WidgetInstance }> = ({ wid
               placeholder="https://... or C:\..."
               className="min-w-0 flex-1 rounded bg-black/35 px-2 py-1 text-xs outline-none"
             />
-            <button type="submit" className="shrink-0 rounded-full bg-violet-500 px-2.5 py-1 text-[13px] text-white">
+            <button type="submit" className="shrink-0 rounded-full bg-[var(--ds-accent)] px-2.5 py-1 text-[13px] font-semibold text-[var(--ds-accent-fg)]">
               Add
             </button>
           </div>
@@ -156,7 +156,7 @@ export const DevQuickAccessWidget: React.FC<{ widget: WidgetInstance }> = ({ wid
               <button
                 type="button"
                 onClick={() => void window.deskspace.links.delete(item.id)}
-                className="hidden shrink-0 rounded p-0.5 opacity-60 group-hover:block hover:text-rose-400 hover:opacity-100"
+                className="hidden shrink-0 rounded p-0.5 opacity-60 group-hover:block hover:bg-white/15 hover:text-[var(--ds-text-primary)] hover:opacity-100"
               >
                 <Trash2 className="h-3 w-3" />
               </button>

@@ -1,13 +1,86 @@
 import { useEffect, useState } from 'react';
 import { AppSettings, isWidgetTheme, ThemeMode, WidgetTheme } from '@shared/types';
 
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return [228, 228, 231];
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const toHex = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+}
+
+function adaptAccentForThemeMode(hex: string, themeMode: ThemeMode): string {
+  const [r, g, b] = hexToRgb(hex);
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+    else if (max === gn) h = (bn - rn) / d + 2;
+    else h = (rn - gn) / d + 4;
+    h *= 60;
+  }
+
+  // Convert pastel dark-mode wallpaper accent into deep crisp ink for light mode
+  const targetL = themeMode === 'light' ? Math.min(0.42, Math.max(0.28, l * 0.48)) : Math.max(0.68, l);
+  const targetS = s < 0.08 ? 0 : Math.min(0.58, Math.max(0.26, s));
+
+  const c = (1 - Math.abs(2 * targetL - 1)) * targetS;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = targetL - c / 2;
+  let rr = 0;
+  let gg = 0;
+  let bb = 0;
+  if (h < 60) {
+    rr = c;
+    gg = x;
+  } else if (h < 120) {
+    rr = x;
+    gg = c;
+  } else if (h < 180) {
+    gg = c;
+    bb = x;
+  } else if (h < 240) {
+    gg = x;
+    bb = c;
+  } else if (h < 300) {
+    rr = x;
+    bb = c;
+  } else {
+    rr = c;
+    bb = x;
+  }
+  return rgbToHex((rr + m) * 255, (gg + m) * 255, (bb + m) * 255);
+}
+
+function getContrastFg(hex: string): string {
+  const [r, g, b] = hexToRgb(hex);
+  const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+  return yiq >= 148 ? '#090B10' : '#FFFFFF';
+}
+
 function computeDynamicThemeVars(
   theme: WidgetTheme,
   themeMode: ThemeMode,
   rawOpacity: number,
   blurPx: number,
-  accent: string
+  accentRgb: [number, number, number]
 ) {
+  const [ar, ag, ab] = accentRgb;
   const isLight = themeMode === 'light';
   const modeScale = themeMode === 'transparent' ? 0.55 : 1;
   const o = Math.max(0.03, Math.min(0.95, rawOpacity * modeScale));
@@ -57,10 +130,10 @@ function computeDynamicThemeVars(
 
     case 'liquid-glass': {
       return {
-        bg: `linear-gradient(135deg, rgba(255, 255, 255, ${Math.min(0.62, 0.04 + o * 0.40 + blurHaze * 0.5).toFixed(3)}) 0%, rgba(255, 255, 255, ${Math.min(0.32, 0.01 + o * 0.14 + blurHaze * 0.4).toFixed(3)}) 38%, rgba(168, 218, 255, ${Math.min(0.36, 0.015 + o * 0.22 + blurHaze * 0.4).toFixed(3)}) 70%, rgba(255, 255, 255, ${Math.min(0.55, 0.03 + o * 0.34 + blurHaze * 0.4).toFixed(3)}) 100%)`,
+        bg: `linear-gradient(135deg, rgba(255, 255, 255, ${Math.min(0.62, 0.04 + o * 0.40 + blurHaze * 0.5).toFixed(3)}) 0%, rgba(255, 255, 255, ${Math.min(0.32, 0.01 + o * 0.14 + blurHaze * 0.4).toFixed(3)}) 38%, rgba(${ar}, ${ag}, ${ab}, ${Math.min(0.30, 0.015 + o * 0.18 + blurHaze * 0.4).toFixed(3)}) 70%, rgba(255, 255, 255, ${Math.min(0.55, 0.03 + o * 0.34 + blurHaze * 0.4).toFixed(3)}) 100%)`,
         cardBg: `rgba(255, 255, 255, ${Math.min(0.28, 0.04 + o * 0.18).toFixed(3)})`,
         cardBorder: `rgba(255, 255, 255, ${Math.min(0.38, 0.14 + o * 0.22).toFixed(3)})`,
-        shadow: `inset 2px 2px 1px rgba(255, 255, 255, ${(0.42 + o * 0.42).toFixed(2)}), inset -2px -3px 2px rgba(0, 0, 0, 0.34), inset 0 16px 28px -10px rgba(255, 255, 255, ${(0.14 + o * 0.22).toFixed(2)}), inset 0 -16px 26px -10px rgba(125, 211, 252, ${(0.10 + o * 0.18).toFixed(2)})`,
+        shadow: `inset 2px 2px 1px rgba(255, 255, 255, ${(0.42 + o * 0.42).toFixed(2)}), inset -2px -3px 2px rgba(0, 0, 0, 0.34), inset 0 16px 28px -10px rgba(255, 255, 255, ${(0.14 + o * 0.22).toFixed(2)}), inset 0 -16px 26px -10px rgba(${ar}, ${ag}, ${ab}, ${(0.08 + o * 0.14).toFixed(2)})`,
         cardShadow: '0 4px 12px -2px rgba(0, 0, 0, 0.25), inset 0 1.5px 0 rgba(255, 255, 255, 0.42), inset 0 -1px 0 rgba(0, 0, 0, 0.18)',
       };
     }
@@ -88,10 +161,10 @@ function computeDynamicThemeVars(
 
     case 'crystal-glass': {
       return {
-        bg: `linear-gradient(125deg, rgba(255, 255, 255, ${Math.min(0.55, 0.04 + o * 0.38 + blurHaze * 0.45).toFixed(3)}) 0%, rgba(205, 235, 255, ${Math.min(0.26, 0.01 + o * 0.14 + blurHaze * 0.35).toFixed(3)}) 28%, rgba(255, 255, 255, ${Math.min(0.20, 0.005 + o * 0.08 + blurHaze * 0.35).toFixed(3)}) 56%, rgba(224, 244, 255, ${Math.min(0.42, 0.025 + o * 0.28 + blurHaze * 0.4).toFixed(3)}) 100%)`,
+        bg: `linear-gradient(125deg, rgba(255, 255, 255, ${Math.min(0.55, 0.04 + o * 0.38 + blurHaze * 0.45).toFixed(3)}) 0%, rgba(${ar}, ${ag}, ${ab}, ${Math.min(0.22, 0.01 + o * 0.12 + blurHaze * 0.35).toFixed(3)}) 28%, rgba(255, 255, 255, ${Math.min(0.20, 0.005 + o * 0.08 + blurHaze * 0.35).toFixed(3)}) 56%, rgba(${ar}, ${ag}, ${ab}, ${Math.min(0.34, 0.02 + o * 0.22 + blurHaze * 0.4).toFixed(3)}) 100%)`,
         cardBg: `rgba(255, 255, 255, ${Math.min(0.24, 0.03 + o * 0.14).toFixed(3)})`,
         cardBorder: `rgba(255, 255, 255, ${Math.min(0.40, 0.16 + o * 0.24).toFixed(3)})`,
-        shadow: `inset 0 2px 0 rgba(255, 255, 255, ${(0.55 + o * 0.40).toFixed(2)}), inset 1.5px 0 0 rgba(255, 255, 255, 0.36), inset -1.5px 0 0 rgba(147, 197, 253, 0.28), inset 0 -3px 2px rgba(0, 0, 0, 0.34), inset 0 -1px 0 rgba(147, 197, 253, ${(0.22 + o * 0.28).toFixed(2)})`,
+        shadow: `inset 0 2px 0 rgba(255, 255, 255, ${(0.55 + o * 0.40).toFixed(2)}), inset 1.5px 0 0 rgba(255, 255, 255, 0.36), inset -1.5px 0 0 rgba(${ar}, ${ag}, ${ab}, 0.24), inset 0 -3px 2px rgba(0, 0, 0, 0.34), inset 0 -1px 0 rgba(${ar}, ${ag}, ${ab}, ${(0.18 + o * 0.24).toFixed(2)})`,
         cardShadow: '0 4px 10px -2px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.40), inset 0 -1px 0 rgba(0, 0, 0, 0.18)',
       };
     }
@@ -144,11 +217,14 @@ export function applyThemeCssVars(
       : 'dark-glassmorphism';
 
   const isMonochrome = activeWidgetTheme === 'monochrome-minimal';
+  const rawAccent = accentOverride || settings.accentColor || '#E4E4E7';
   const accent = isMonochrome
     ? settings.themeMode === 'light'
       ? '#18181B'
       : '#E4E4E7'
-    : accentOverride || settings.accentColor || '#8B5CF6';
+    : adaptAccentForThemeMode(rawAccent, settings.themeMode);
+  const [ar, ag, ab] = hexToRgb(accent);
+  const accentFg = getContrastFg(accent);
   const opacity = opacityOverride ?? settings.glassOpacity ?? 0.28;
   const blur = 0;
 
@@ -173,6 +249,10 @@ export function applyThemeCssVars(
   };
 
   root.style.setProperty('--ds-accent', accent);
+  root.style.setProperty('--ds-accent-fg', accentFg);
+  root.style.setProperty('--ds-accent-soft', `rgba(${ar}, ${ag}, ${ab}, 0.22)`);
+  root.style.setProperty('--ds-accent-muted', `rgba(${ar}, ${ag}, ${ab}, 0.52)`);
+  root.style.setProperty('--ds-accent-border', `rgba(${ar}, ${ag}, ${ab}, 0.38)`);
   root.style.setProperty('--ds-radius', radiusMap[settings.cornerRadius] ?? '24px');
   root.style.setProperty('--ds-blur', `${blur}px`);
   root.style.setProperty('--ds-opacity', String(opacity));
@@ -183,7 +263,7 @@ export function applyThemeCssVars(
     settings.themeMode,
     opacity,
     blur,
-    accent
+    [ar, ag, ab]
   );
   root.style.setProperty('--ds-theme-bg', dynamicTheme.bg);
   root.style.setProperty('--ds-theme-card-bg', dynamicTheme.cardBg);

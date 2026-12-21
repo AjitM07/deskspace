@@ -37,9 +37,12 @@ const WS_EX_TOOLWINDOW = 0x00000080;
 const WS_EX_APPWINDOW = 0x00040000;
 const WS_EX_NOACTIVATE = 0x08000000;
 
+const HWND_TOP = 0;
 const HWND_BOTTOM = 1;
 const HWND_TOPMOST = -1;
 const HWND_NOTOPMOST = -2;
+const GW_HWNDNEXT = 2;
+const GW_HWNDPREV = 3;
 
 const SWP_NOSIZE = 0x0001;
 const SWP_NOMOVE = 0x0002;
@@ -76,6 +79,8 @@ interface KoffiBindings {
   ) => boolean;
   ShowWindow: (hwnd: number, nCmdShow: number) => boolean;
   IsIconic: (hwnd: number) => boolean;
+  IsWindowVisible: (hwnd: number) => boolean;
+  GetWindow: (hwnd: number, uCmd: number) => number;
   GetWindowRect: (hwnd: number, rectOut: { left: number; top: number; right: number; bottom: number }) => boolean;
   FindWindowW: (cls: string | null, title: string | null) => number;
   FindWindowExW: (
@@ -229,6 +234,8 @@ class Win32Bridge {
         ),
         ShowWindow: user32.func('bool __stdcall ShowWindow(uintptr hWnd, int nCmdShow)'),
         IsIconic: user32.func('bool __stdcall IsIconic(uintptr hWnd)'),
+        IsWindowVisible: user32.func('bool __stdcall IsWindowVisible(uintptr hWnd)'),
+        GetWindow: user32.func('uintptr __stdcall GetWindow(uintptr hWnd, uint32 uCmd)'),
         GetWindowRect: user32.func('bool __stdcall GetWindowRect(uintptr hWnd, _Out_ RECT* lpRect)'),
         FindWindowW: user32.func('uintptr __stdcall FindWindowW(str16 lpClassName, str16 lpWindowName)'),
         FindWindowExW: user32.func(
@@ -444,7 +451,18 @@ class Win32Bridge {
         return true;
       }
 
-      // Default 'desktop' mode: HWND_BOTTOM + WS_EX_NOACTIVATE + WS_EX_TOOLWINDOW
+      // Default 'desktop' mode: place directly above Progman / below normal app windows
+      this.placeInDesktopBand(api, hwnd, true);
+      return true;
+    } catch (err) {
+      console.warn('[DESKSPACE Win32] configureDesktopWidgetWindow failed:', err);
+      return false;
+    }
+  }
+
+  private placeInDesktopBand(api: KoffiBindings, hwnd: number, allowRedraw = false): void {
+    const progman = api.FindWindowW('Progman', null);
+    if (!progman || progman === hwnd) {
       api.SetWindowPos(
         hwnd,
         HWND_BOTTOM,
@@ -452,13 +470,46 @@ class Win32Bridge {
         0,
         0,
         0,
-        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOREDRAW | SWP_NOSENDCHANGING
+        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOSENDCHANGING | (allowRedraw ? 0 : SWP_NOREDRAW)
       );
-      return true;
-    } catch (err) {
-      console.warn('[DESKSPACE Win32] configureDesktopWidgetWindow failed:', err);
-      return false;
+      return;
     }
+
+    // Verify if hwnd is already sitting strictly above Progman with only sibling widgets / hidden HWNDs between them
+    let inDesktopBand = false;
+    let cur = api.GetWindow(hwnd, GW_HWNDNEXT);
+    for (let i = 0; i < 256 && cur; i++) {
+      if (cur === progman) {
+        inDesktopBand = true;
+        break;
+      }
+      if (api.IsWindowVisible(cur) && !this.subclassedHwnds.has(cur)) {
+        break;
+      }
+      cur = api.GetWindow(cur, GW_HWNDNEXT);
+    }
+
+    if (inDesktopBand) return;
+
+    // Walk up from Progman to find the lowest visible non-widget window and insert directly below it
+    let anchor = api.GetWindow(progman, GW_HWNDPREV);
+    for (let i = 0; i < 256 && anchor; i++) {
+      if (anchor !== hwnd && !this.subclassedHwnds.has(anchor) && api.IsWindowVisible(anchor)) {
+        break;
+      }
+      anchor = api.GetWindow(anchor, GW_HWNDPREV);
+    }
+
+    const insertAfter = anchor || HWND_TOP;
+    api.SetWindowPos(
+      hwnd,
+      insertAfter,
+      0,
+      0,
+      0,
+      0,
+      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOSENDCHANGING | (allowRedraw ? 0 : SWP_NOREDRAW)
+    );
   }
 
   applyGlassEffect(
@@ -588,15 +639,7 @@ class Win32Bridge {
       if (api.IsIconic(hwnd)) {
         api.ShowWindow(hwnd, SW_SHOWNOACTIVATE);
       }
-      api.SetWindowPos(
-        hwnd,
-        HWND_BOTTOM,
-        0,
-        0,
-        0,
-        0,
-        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOREDRAW | SWP_NOSENDCHANGING
-      );
+      this.placeInDesktopBand(api, hwnd, true);
     } catch {
       // ignore
     }

@@ -84,7 +84,7 @@ export const TodoWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) => 
             title={quickDaily ? 'Daily at 12:00 AM (click to make one-time)' : 'Make daily (repeats at 12:00 AM)'}
             className={`flex h-5 items-center gap-1 rounded-full px-1.5 text-[12px] font-medium transition ${
               quickDaily
-                ? 'bg-violet-500/35 text-violet-200'
+                ? 'bg-[var(--ds-accent-soft)] text-[var(--ds-accent)]'
                 : 'text-white/50 hover:bg-white/10 hover:text-white'
             }`}
           >
@@ -93,7 +93,7 @@ export const TodoWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) => 
           </button>
           <button
             type="submit"
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--ds-accent)] text-white hover:opacity-90"
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--ds-accent)] text-[var(--ds-accent-fg)] hover:opacity-90"
             title="Add task"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -124,7 +124,7 @@ export const TodoWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) => 
                   onClick={() => void window.deskspace.tasks.toggle(task.id)}
                   className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
                     task.status === 'done'
-                      ? 'border-[var(--ds-accent)] bg-[var(--ds-accent)] text-white'
+                      ? 'border-[var(--ds-accent)] bg-[var(--ds-accent)] text-[var(--ds-accent-fg)]'
                       : 'border-white/35 hover:border-white/70'
                   }`}
                 >
@@ -140,7 +140,7 @@ export const TodoWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) => 
                     {task.title}
                   </span>
                   {isDaily && (
-                    <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[12px] text-violet-200/90">
+                    <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-[var(--ds-accent-soft)] px-1.5 py-0.5 text-[12px] text-[var(--ds-accent)]">
                       <Repeat className="h-2.5 w-2.5" /> Daily
                     </span>
                   )}
@@ -149,7 +149,7 @@ export const TodoWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) => 
                 <button
                   type="button"
                   onClick={() => void window.deskspace.tasks.delete(task.id)}
-                  className="shrink-0 rounded-full p-1 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-white/15 hover:text-rose-300"
+                  className="shrink-0 rounded-full p-1 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-white/15 hover:text-[var(--ds-text-primary)]"
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>

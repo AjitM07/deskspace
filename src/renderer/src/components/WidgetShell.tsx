@@ -157,7 +157,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
               className="flex w-full items-center justify-between rounded-xl px-2.5 py-1 text-left hover:bg-white/12"
             >
               <span>24-Hour Format</span>
-              {format24h && <Check className="h-3 w-3 text-violet-300" />}
+              {format24h && <Check className="h-3 w-3 text-[var(--ds-accent)]" />}
             </button>
             <button
               type="button"
@@ -165,7 +165,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
               className="flex w-full items-center justify-between rounded-xl px-2.5 py-1 text-left hover:bg-white/12"
             >
               <span>Show Seconds</span>
-              {showSeconds && <Check className="h-3 w-3 text-violet-300" />}
+              {showSeconds && <Check className="h-3 w-3 text-[var(--ds-accent)]" />}
             </button>
             <button
               type="button"
@@ -173,7 +173,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
               className="flex w-full items-center justify-between rounded-xl px-2.5 py-1 text-left hover:bg-white/12"
             >
               <span>Analogue Dial</span>
-              {showAnalogue && <Check className="h-3 w-3 text-violet-300" />}
+              {showAnalogue && <Check className="h-3 w-3 text-[var(--ds-accent)]" />}
             </button>
             <button
               type="button"
@@ -196,7 +196,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
               className="flex w-full items-center justify-between rounded-xl px-2.5 py-1 text-left hover:bg-white/12"
             >
               <span>Show Completed</span>
-              {showCompleted && <Check className="h-3 w-3 text-violet-300" />}
+              {showCompleted && <Check className="h-3 w-3 text-[var(--ds-accent)]" />}
             </button>
           </>
         );
@@ -221,7 +221,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
               >
                 <span>{vm} View</span>
                 {(widget.config?.viewMode ?? 'month') === vm && (
-                  <Check className="h-3 w-3 text-violet-300" />
+                  <Check className="h-3 w-3 text-[var(--ds-accent)]" />
                 )}
               </button>
             ))}
@@ -461,11 +461,11 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
                     type="button"
                     onClick={() => setWidgetTheme(t.id)}
                     className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left hover:bg-white/12 ${
-                      isSelected ? 'text-violet-300' : ''
+                      isSelected ? 'text-[var(--ds-accent)]' : ''
                     }`}
                   >
                     <span className="truncate">{t.label}</span>
-                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-violet-300" />}
+                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--ds-accent)]" />}
                   </button>
                 );
               })}
@@ -482,7 +482,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
               <button
                 type="button"
                 onClick={() => void window.deskspace.widgets.applyThemeAll(resolvedTheme)}
-                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-violet-300 hover:bg-violet-500/15"
+                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-[var(--ds-accent)] hover:bg-white/12"
               >
                 <Sparkles className="h-3.5 w-3.5" /> Apply to All Widgets
               </button>
@@ -505,7 +505,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
                 className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left hover:bg-white/12"
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <Palette className="h-3.5 w-3.5 shrink-0 text-violet-300" />
+                  <Palette className="h-3.5 w-3.5 shrink-0 text-[var(--ds-accent)]" />
                   <span className="truncate">Theme: {resolvedThemeLabel}</span>
                 </span>
                 <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
@@ -516,7 +516,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
                 onClick={() => void window.deskspace.widgets.update({ id: widget.id, isLocked: !widget.isLocked })}
                 className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left hover:bg-white/12"
               >
-                {widget.isLocked ? <Unlock className="h-3.5 w-3.5 text-amber-300" /> : <Lock className="h-3.5 w-3.5" />}
+                {widget.isLocked ? <Unlock className="h-3.5 w-3.5 text-[var(--ds-accent)]" /> : <Lock className="h-3.5 w-3.5" />}
                 {widget.isLocked ? 'Unlock Position' : 'Lock Position'}
               </button>
 
@@ -526,7 +526,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
                 type="button"
                 onClick={() => setSize('small')}
                 className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1 text-left hover:bg-white/12 ${
-                  activeSize === 'small' ? 'text-violet-300' : ''
+                  activeSize === 'small' ? 'text-[var(--ds-accent)]' : ''
                 }`}
               >
                 <span className="flex items-center gap-2">
@@ -540,7 +540,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
                 type="button"
                 onClick={() => setSize('medium')}
                 className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1 text-left hover:bg-white/12 ${
-                  activeSize === 'medium' ? 'text-violet-300' : ''
+                  activeSize === 'medium' ? 'text-[var(--ds-accent)]' : ''
                 }`}
               >
                 <span className="flex items-center gap-2">
@@ -554,7 +554,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
                 type="button"
                 onClick={() => setSize('large')}
                 className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1 text-left hover:bg-white/12 ${
-                  activeSize === 'large' ? 'text-violet-300' : ''
+                  activeSize === 'large' ? 'text-[var(--ds-accent)]' : ''
                 }`}
               >
                 <span className="flex items-center gap-2">
@@ -605,7 +605,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
               <button
                 type="button"
                 onClick={() => void window.deskspace.widgets.delete(widget.id)}
-                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-rose-400 hover:bg-rose-500/15"
+                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-slate-300 hover:bg-white/12 hover:text-white"
               >
                 <Trash2 className="h-3.5 w-3.5" /> Remove Widget
               </button>

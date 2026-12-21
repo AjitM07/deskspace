@@ -31,13 +31,47 @@ export const CountdownWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }
 
   useEffect(() => {
     void window.deskspace.countdowns.list().then(setItems);
-    const unsub = window.deskspace.countdowns.onChange(setItems);
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => {
-      unsub();
-      clearInterval(id);
-    };
+    return window.deskspace.countdowns.onChange(setItems);
   }, []);
+
+  useEffect(() => {
+    let timerId: ReturnType<typeof setInterval> | null = null;
+
+    const stop = () => {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    };
+
+    const startAdaptiveTick = () => {
+      stop();
+      if (document.hidden) return;
+      const curNow = Date.now();
+      const activeDiffs = items.map((i) => i.targetAt - curNow).filter((d) => d > 0);
+      if (activeDiffs.length === 0) return;
+
+      // Only wake every 1s when seconds are actually visible (< 24h remaining); otherwise tick once per minute
+      const needsSeconds = activeDiffs.some((d) => d < 86_400_000);
+      timerId = setInterval(() => setNow(Date.now()), needsSeconds ? 1000 : 60_000);
+    };
+
+    const onVis = () => {
+      if (document.hidden) {
+        stop();
+      } else {
+        setNow(Date.now());
+        startAdaptiveTick();
+      }
+    };
+
+    startAdaptiveTick();
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [items]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,7 +80,7 @@ export const CountdownWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }
       title: title.trim(),
       category,
       targetAt: new Date(`${dateStr}T09:00:00`).getTime(),
-      color: '#8B5CF6',
+      color: 'accent',
     });
     setTitle('');
     setDateStr('');
@@ -85,7 +119,7 @@ export const CountdownWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }
               onChange={(e) => setDateStr(e.target.value)}
               className="min-w-0 flex-1 rounded bg-black/35 px-1.5 py-0.5 text-[13px]"
             />
-            <button type="submit" className="shrink-0 rounded-full bg-violet-500 px-2.5 py-0.5 text-[13px] text-white">
+            <button type="submit" className="shrink-0 rounded-full bg-[var(--ds-accent)] px-2.5 py-0.5 text-[13px] font-semibold text-[var(--ds-accent-fg)]">
               Add
             </button>
           </div>
@@ -107,13 +141,13 @@ export const CountdownWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                <span className="font-mono text-xs font-semibold text-violet-300 tabular-nums">
+                <span className="font-mono text-xs font-semibold text-[var(--ds-accent)] tabular-nums">
                   {formatCountdownRemaining(c.targetAt, now)}
                 </span>
                 <button
                   type="button"
                   onClick={() => void window.deskspace.countdowns.delete(c.id)}
-                  className="shrink-0 rounded-full p-1 opacity-0 group-hover:opacity-100 hover:text-rose-400"
+                  className="shrink-0 rounded-full p-1 opacity-0 group-hover:opacity-100 hover:bg-white/15 hover:text-[var(--ds-text-primary)]"
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>

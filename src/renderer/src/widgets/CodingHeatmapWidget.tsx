@@ -21,6 +21,7 @@ export const CodingHeatmapWidget: React.FC<{ widget: WidgetInstance }> = ({ widg
   const [needsVerify, setNeedsVerify] = useState(false);
 
   const syncFromLeetCode = async () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
     try {
       await window.deskspace.coding.syncLeetCode();
       setNeedsVerify(false);
@@ -33,15 +34,23 @@ export const CodingHeatmapWidget: React.FC<{ widget: WidgetInstance }> = ({ widg
   };
 
   useEffect(() => {
-    void window.deskspace.coding.summary().then(setSummary);
-    void syncFromLeetCode();
+    void window.deskspace.coding.summary().then((s) => {
+      setSummary(s);
+      // Avoid duplicate network request at boot if cached data already exists; main process syncs every 30m
+      const hasCached = s.logs.some((l) => l.source === 'leetcode');
+      if (!hasCached) {
+        void syncFromLeetCode();
+      }
+    });
     const unsub = window.deskspace.coding.onChange((next) => {
       setSummary(next);
       if (next.logs.some((l) => l.source === 'leetcode' && l.problemsSolved > 0)) {
         setNeedsVerify(false);
       }
     });
-    const interval = setInterval(() => void syncFromLeetCode(), 15 * 60_000);
+    const interval = setInterval(() => {
+      if (!document.hidden) void syncFromLeetCode();
+    }, 30 * 60_000);
     return () => {
       unsub();
       clearInterval(interval);
@@ -180,7 +189,7 @@ export const CodingHeatmapWidget: React.FC<{ widget: WidgetInstance }> = ({ widg
           <button
             type="button"
             onClick={() => void window.deskspace.coding.openLeetCodeVerify()}
-            className="rounded-full bg-emerald-500/85 px-4 py-1.5 text-xs font-medium text-white shadow-lg hover:bg-emerald-400"
+            className="rounded-full bg-[var(--ds-accent)] px-4 py-1.5 text-xs font-semibold text-[var(--ds-accent-fg)] shadow-lg hover:opacity-90"
           >
             Verify LeetCode (@ajit_m07)
           </button>

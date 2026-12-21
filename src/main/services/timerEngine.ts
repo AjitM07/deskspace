@@ -70,7 +70,7 @@ export class TimerEngine {
           clearInterval(this.tickInterval);
           this.tickInterval = null;
         }
-      }, 500);
+      }, 1000);
     } else if (!active && this.tickInterval) {
       clearInterval(this.tickInterval);
       this.tickInterval = null;

@@ -48,6 +48,8 @@ const api = {
       ipcRenderer.invoke('settings:update', partial),
     preview: (partial: Partial<AppSettings> | null): Promise<AppSettings> =>
       ipcRenderer.invoke('settings:preview', partial),
+    syncWallpaperAccent: (): Promise<AppSettings> =>
+      ipcRenderer.invoke('settings:sync-wallpaper-accent'),
     onChange: (cb: (s: AppSettings) => void) => subscribe<AppSettings>('settings:changed', cb),
     onPreview: (cb: (s: AppSettings) => void) => subscribe<AppSettings>('settings:preview', cb),
   },

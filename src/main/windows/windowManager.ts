@@ -1,4 +1,4 @@
-import { app, BrowserWindow, screen } from 'electron';
+import { app, BrowserWindow, powerMonitor, screen } from 'electron';
 import path from 'node:path';
 import { AppSettings, resolveWidgetTheme, WidgetInstance } from '@shared/types';
 import { WIDGET_CATALOG } from '@shared/widgetRegistry';
@@ -16,6 +16,8 @@ export class WindowManager {
   private controlCentreWindow: BrowserWindow | null = null;
   private widgetWindows = new Map<string, BrowserWindow>();
   private zWatchdog: NodeJS.Timeout | null = null;
+  private isPowerPaused = false;
+  private startupStabilizeTimers: NodeJS.Timeout[] = [];
   private activeInteractionTimer: NodeJS.Timeout | null = null;
   private isPeeking = false;
   private peekTimer: NodeJS.Timeout | null = null;
@@ -83,6 +85,9 @@ export class WindowManager {
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
+        spellcheck: false,
+        backgroundThrottling: true,
+        enableWebSQL: false,
       },
     });
 
@@ -114,7 +119,7 @@ export class WindowManager {
       if (win.isMaximized()) win.unmaximize();
       else win.maximize();
     } else if (action === 'close') {
-      win.hide();
+      win.close();
     }
   }
 
@@ -360,6 +365,9 @@ export class WindowManager {
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
+        spellcheck: false,
+        backgroundThrottling: true,
+        enableWebSQL: false,
       },
     }) as BrowserWindow & { __dsIsFloating?: boolean };
 
@@ -374,14 +382,28 @@ export class WindowManager {
       }
     });
 
-    win.once('ready-to-show', () => {
+    let shown = false;
+    let fallbackTimer: NodeJS.Timeout | null = null;
+
+    const showAndLayer = () => {
+      if (shown || win.isDestroyed()) return;
+      shown = true;
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
       win32Bridge.installFramelessSubclass(win.getNativeWindowHandle());
       this.applyLayeringToWindow(win, settings);
       this.applyGlassToWindow(win, settings, widget);
       win.showInactive();
       this.applyLayeringToWindow(win, settings);
       this.applyGlassToWindow(win, settings, widget);
-    });
+    };
+
+    win.once('ready-to-show', showAndLayer);
+
+    // Ensure slow startup font/bundle initialization never leaves a widget invisible
+    fallbackTimer = setTimeout(showAndLayer, 1400);
 
     win.on('blur', () => {
       // Restore WS_EX_NOACTIVATE after user finishes typing in an input inside a widget
@@ -395,17 +417,44 @@ export class WindowManager {
     });
 
     win.webContents.on('did-finish-load', () => {
+      setTimeout(showAndLayer, 120);
       if (this.previewAppearanceOverride && !win.isDestroyed()) {
         win.webContents.send('settings:preview', this.getEffectiveSettings());
       }
     });
 
     win.on('closed', () => {
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
       this.widgetWindows.delete(widget.id);
     });
 
     void win.loadURL(this.getRendererUrl(`/widget/${widget.id}`));
     this.widgetWindows.set(widget.id, win);
+  }
+
+  scheduleStartupStabilization(): void {
+    this.clearStartupStabilization();
+    for (const delay of [600, 1800, 4000]) {
+      const t = setTimeout(() => {
+        const settings = this.getEffectiveSettings();
+        if (!settings.widgetsVisible) return;
+        for (const win of this.widgetWindows.values()) {
+          if (!win.isDestroyed()) {
+            if (!win.isVisible()) win.showInactive();
+            this.applyLayeringToWindow(win, settings);
+          }
+        }
+      }, delay);
+      this.startupStabilizeTimers.push(t);
+    }
+  }
+
+  private clearStartupStabilization(): void {
+    for (const t of this.startupStabilizeTimers) clearTimeout(t);
+    this.startupStabilizeTimers = [];
   }
 
   private applyLayeringToWindow(win: BrowserWindow, settings: AppSettings): void {
@@ -436,20 +485,35 @@ export class WindowManager {
     this.syncZWatchdog(settings);
   }
 
+  setPowerPaused(paused: boolean): void {
+    this.isPowerPaused = paused;
+    this.syncZWatchdog(this.getEffectiveSettings());
+  }
+
+  refreshPowerPolicy(): void {
+    this.syncZWatchdog(this.getEffectiveSettings());
+  }
+
   private syncZWatchdog(settings: AppSettings): void {
     if (this.zWatchdog) {
       clearInterval(this.zWatchdog);
       this.zWatchdog = null;
     }
-    if (settings.layeringMode === 'desktop' && settings.widgetsVisible) {
+    if (!this.isPowerPaused && settings.layeringMode === 'desktop' && settings.widgetsVisible) {
+      let intervalMs = 3000;
+      try {
+        if (powerMonitor.isOnBatteryPower()) intervalMs = 5000;
+      } catch {
+        // ignore if called before ready
+      }
       this.zWatchdog = setInterval(() => {
-        if (this.isPeeking || this.activeInteractionTimer) return;
+        if (this.isPowerPaused || this.isPeeking || this.activeInteractionTimer) return;
         for (const win of this.widgetWindows.values()) {
           if (!win.isDestroyed()) {
             win32Bridge.ensureDesktopZOrderAndRestoreIfMinimized(win.getNativeWindowHandle());
           }
         }
-      }, 1500);
+      }, intervalMs);
     }
   }
 
@@ -774,6 +838,7 @@ export class WindowManager {
   }
 
   dispose(): void {
+    this.clearStartupStabilization();
     if (this.activeInteractionTimer) {
       clearInterval(this.activeInteractionTimer);
       this.activeInteractionTimer = null;

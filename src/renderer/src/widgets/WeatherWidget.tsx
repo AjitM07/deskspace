@@ -5,9 +5,9 @@ import { useElementSize } from '../hooks/useElementSize';
 import { useWidgetAction } from '../hooks/useWidgetAction';
 
 function WeatherGlyph({ code }: { code: number }) {
-  if (code === 0) return <Sun className="h-8 w-8 text-amber-300" />;
-  if (code >= 51 && code <= 82) return <CloudRain className="h-8 w-8 text-sky-300" />;
-  return <Cloud className="h-8 w-8 text-slate-200" />;
+  if (code === 0) return <Sun className="h-8 w-8 text-[var(--ds-accent)]" />;
+  if (code >= 51 && code <= 82) return <CloudRain className="h-8 w-8 text-[var(--ds-accent)]" />;
+  return <Cloud className="h-8 w-8 text-[var(--ds-text-primary)] opacity-90" />;
 }
 
 export const WeatherWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) => {
@@ -75,7 +75,7 @@ export const WeatherWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) 
           {unitChar}
         </span>
         <span className="flex shrink-0 items-center gap-1">
-          <Droplets className="h-3.5 w-3.5 text-sky-300" /> {weather.humidity}%
+          <Droplets className="h-3.5 w-3.5 text-[var(--ds-accent)] opacity-85" /> {weather.humidity}%
         </span>
         <span className="flex shrink-0 items-center gap-1">
           <Wind className="h-3.5 w-3.5" /> {weather.windSpeedKmh} km/h

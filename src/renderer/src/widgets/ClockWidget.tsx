@@ -58,9 +58,51 @@ export const ClockWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) =>
   });
 
   useEffect(() => {
-    const intervalMs = showSeconds || showAnalogue ? 1000 : 10000;
-    const id = setInterval(() => setNow(new Date()), intervalMs);
-    return () => clearInterval(id);
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const clearTimers = () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+    };
+
+    const scheduleTick = () => {
+      clearTimers();
+      if (document.hidden) return;
+      if (showSeconds || showAnalogue) {
+        intervalId = setInterval(() => setNow(new Date()), 1000);
+      } else {
+        // Align wakeups strictly to exact minute rollovers instead of 10s polling
+        const msIntoMinute = Date.now() % 60_000;
+        const delayMs = 60_000 - msIntoMinute + 25;
+        timeoutId = setTimeout(() => {
+          setNow(new Date());
+          scheduleTick();
+        }, delayMs);
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        clearTimers();
+      } else {
+        setNow(new Date());
+        scheduleTick();
+      }
+    };
+
+    scheduleTick();
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearTimers();
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [showSeconds, showAnalogue]);
 
   useEffect(() => {
@@ -203,11 +245,11 @@ export const ClockWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) =>
               y1="64"
               x2="50"
               y2="14"
-              stroke="#E11D48"
+              stroke="var(--ds-accent)"
               strokeWidth="1.25"
               transform={`rotate(${secDeg} 50 50)`}
             />
-            <circle cx="50" cy="50" r="2.3" fill="#E11D48" />
+            <circle cx="50" cy="50" r="2.3" fill="var(--ds-accent)" />
           </svg>
         )}
       </div>
@@ -245,7 +287,7 @@ export const ClockWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) =>
       )}
 
       {tzSavedToast && (
-        <div className="mt-1 rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] font-medium text-emerald-200">
+        <div className="mt-1 rounded-md bg-[var(--ds-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--ds-text-primary)]">
           Timezone saved
         </div>
       )}
@@ -253,13 +295,13 @@ export const ClockWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) =>
       {showSunFooter && weather?.sunriseIso && weather?.sunsetIso && (
         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--ds-text-secondary)]">
           <span className="flex shrink-0 items-center gap-1 opacity-85">
-            <Sunrise className="h-3.5 w-3.5 text-amber-300" />
+            <Sunrise className="h-3.5 w-3.5 text-[var(--ds-accent)]" />
             {new Date(weather.sunriseIso).toLocaleTimeString([], {
               hour: '2-digit',
               minute: '2-digit',
               hour12: false,
             })}
-            <Sunset className="ml-1.5 h-3.5 w-3.5 text-orange-300" />
+            <Sunset className="ml-1.5 h-3.5 w-3.5 text-[var(--ds-accent)] opacity-75" />
             {new Date(weather.sunsetIso).toLocaleTimeString([], {
               hour: '2-digit',
               minute: '2-digit',

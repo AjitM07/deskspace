@@ -129,7 +129,7 @@ export const NotesWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) =>
                   n.id === activeId ? 'bg-white/20 text-white' : 'bg-white/5 text-[var(--ds-text-secondary)]'
                 }`}
               >
-                {n.isPinned && <Pin className="h-2.5 w-2.5 text-amber-300" />}
+                {n.isPinned && <Pin className="h-2.5 w-2.5 text-[var(--ds-accent)]" />}
                 <span className="max-w-[100px] truncate">{n.title || 'Untitled'}</span>
               </button>
             ))}
