@@ -515,11 +515,11 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
               ))}
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-zinc-300">
-              <Sparkles className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-              <span className="truncate">
+            <div className="flex items-start gap-2 text-xs text-zinc-300">
+              <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
+              <div className="space-y-0.5 whitespace-pre-line leading-relaxed">
                 {selectedWeek?.summaryText ?? 'Productivity starts fresh at zero every Monday morning.'}
-              </span>
+              </div>
             </div>
           </div>
         </div>

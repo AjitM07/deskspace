@@ -248,7 +248,12 @@ describe('SQLite Persistence & Repositories', () => {
     expect(overview.today.score).toBeGreaterThan(50);
     expect(overview.today.breakdown.focusMinutes).toBe(30);
     expect(overview.today.breakdown.habitsScore).toBe(0);
+    expect(overview.today.breakdown.codingMinutes).toBe(0);
+    expect(overview.today.breakdown.problemsSolved).toBe(2);
     expect(overview.today.summaryText).toContain('completed 1 of 1 tasks');
+    expect(overview.today.summaryText).toContain('Problems Solved today : 2');
+    expect(overview.today.summaryText).not.toContain('m coded');
+    expect(overview.today.summaryText.split('\n').length).toBeGreaterThanOrEqual(2);
     expect(overview.weeklyGraph).toHaveLength(7);
     expect(overview.weeklyGraph.map((d) => d.dayLabel)).toEqual([
       'Mon',

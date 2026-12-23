@@ -132,9 +132,9 @@ export const ProductivityScoreWidget: React.FC<{ widget: WidgetInstance }> = ({ 
       </div>
 
       {!tight && (
-        <p className="line-clamp-2 text-xs leading-snug text-[var(--ds-text-secondary)]">
+        <div className="space-y-0.5 text-[12px] leading-snug whitespace-pre-line text-[var(--ds-text-secondary)]">
           {selectedWeek.summaryText}
-        </p>
+        </div>
       )}
 
       <div className={`grid grid-cols-3 border-t border-white/10 pt-1.5 ${tight ? 'gap-x-1.5 gap-y-0.5 text-[12px]' : 'gap-x-2.5 gap-y-1 text-xs'}`}>
@@ -152,7 +152,7 @@ export const ProductivityScoreWidget: React.FC<{ widget: WidgetInstance }> = ({ 
       </div>
 
       {showFullChart ? (
-        <div className={`${containerH >= 285 ? 'h-20' : 'h-14'} w-full shrink-0`}>
+        <div className={`${containerH >= 285 ? 'h-20' : 'h-12'} w-full shrink-0`}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={selectedWeek.dailyScores} margin={{ top: 2, right: 2, left: 2, bottom: 0 }}>
               <XAxis

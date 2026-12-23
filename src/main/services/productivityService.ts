@@ -51,17 +51,15 @@ export function buildDailySummaryText(b: ProductivityBreakdown, scope: 'today' |
   if (b.focusMinutes > 0) {
     insights.push(`Focus ${periodLabel}: ${b.focusMinutes}m completed.`);
   }
-  if (b.problemsSolved > 0 || b.codingMinutes > 0) {
-    insights.push(
-      `Coding ${periodLabel}: ${b.problemsSolved} problem${b.problemsSolved === 1 ? '' : 's'} solved and ${b.codingMinutes}m coded.`
-    );
+  if (b.problemsSolved > 0) {
+    insights.push(`Problems Solved ${periodLabel} : ${b.problemsSolved}`);
   }
   if (insights.length === 0) {
     return scope === 'week'
-      ? 'Fresh week started at 0 — complete tasks, code, or run a Focus session to build this week.'
-      : 'No tracked tasks, coding, or focus activity logged yet today.';
+      ? 'Fresh week started at 0 — complete tasks, solve LeetCode problems, or run a Focus session to build this week.'
+      : 'No tracked tasks, LeetCode problems, or focus activity logged yet today.';
   }
-  return insights.slice(0, 3).join(' ');
+  return insights.slice(0, 3).join('\n');
 }
 
 export class ProductivityService {
@@ -101,15 +99,12 @@ export class ProductivityService {
         ? 0
         : Math.max(0, Math.min(100, Math.round(baseTaskRatio * 100 - overduePenalty)));
 
-    const codingLogs = this.codingRepo.listLogs(dateKey).filter((l) => l.dateKey === dateKey);
-    const codingMinutes = codingLogs.reduce((s, l) => s + l.codingMinutes, 0);
-    const problemsSolved = codingLogs.reduce((s, l) => s + l.problemsSolved, 0);
-    const commits = codingLogs.reduce((s, l) => s + l.commits, 0);
-    const codingProgress = Math.max(
-      problemsSolved / Math.max(1, settings.dailyGoalProblems),
-      codingMinutes / 60,
-      commits / 3
-    );
+    const leetcodeLogs = this.codingRepo
+      .listLogs(dateKey)
+      .filter((l) => l.dateKey === dateKey && l.source === 'leetcode');
+    const codingMinutes = 0;
+    const problemsSolved = leetcodeLogs.reduce((s, l) => s + l.problemsSolved, 0);
+    const codingProgress = problemsSolved / Math.max(1, settings.dailyGoalProblems);
     const codingScore = Math.min(100, Math.round(codingProgress * 100));
 
     const pomodoroSec = this.timerRepo.getFocusSecondsBetween(dayStart, dayEnd);
@@ -205,17 +200,12 @@ export class ProductivityService {
         ? 0
         : Math.max(0, Math.min(100, Math.round(baseTaskRatio * 100 - overduePenalty)));
 
-    const codingLogs = this.codingRepo
+    const leetcodeLogs = this.codingRepo
       .listLogs(weekStart)
-      .filter((l) => l.dateKey >= weekStart && l.dateKey <= weekEnd);
-    const codingMinutes = codingLogs.reduce((s, l) => s + l.codingMinutes, 0);
-    const problemsSolved = codingLogs.reduce((s, l) => s + l.problemsSolved, 0);
-    const commits = codingLogs.reduce((s, l) => s + l.commits, 0);
-    const codingProgress = Math.max(
-      problemsSolved / Math.max(1, settings.dailyGoalProblems * 5),
-      codingMinutes / 300,
-      commits / 15
-    );
+      .filter((l) => l.dateKey >= weekStart && l.dateKey <= weekEnd && l.source === 'leetcode');
+    const codingMinutes = 0;
+    const problemsSolved = leetcodeLogs.reduce((s, l) => s + l.problemsSolved, 0);
+    const codingProgress = problemsSolved / Math.max(1, settings.dailyGoalProblems * 5);
     const codingScore = Math.min(100, Math.round(codingProgress * 100));
 
     const pomodoroSec = this.timerRepo.getFocusSecondsBetween(weekStartMs, weekEndMs);
