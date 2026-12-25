@@ -5,6 +5,11 @@ import { TimerRepository } from '../db/repositories/timerRepo';
 export class TimerEngine {
   private tickInterval: NodeJS.Timeout | null = null;
   private snapshot: TimerStateSnapshot;
+  private activeWorkSessionId: string | null = null;
+  private activeWorkSessionStartedAt: number | null = null;
+  private activeWorkRunStartedAt: number | null = null;
+  private activeWorkAccumulatedMs = 0;
+  private lastCommittedWorkSec = 0;
 
   constructor(
     private readonly timerRepo: TimerRepository,
@@ -132,7 +137,56 @@ export class TimerEngine {
         }
       } else {
         p.remainingSec = Math.ceil(remMs / 1000);
+        if (allowCompletions && p.phase === 'work' && this.activeWorkSessionId) {
+          const elapsedSec = Math.floor(this.getActiveWorkElapsedMs(now) / 1000);
+          if (elapsedSec - this.lastCommittedWorkSec >= 15) {
+            this.commitActiveWorkProgress(now, false);
+          }
+        }
       }
+    }
+  }
+
+  private getActiveWorkElapsedMs(now: number): number {
+    if (!this.activeWorkSessionId || this.snapshot.pomodoro.phase !== 'work') return 0;
+    const runningMs =
+      this.snapshot.pomodoro.status === 'running' && this.activeWorkRunStartedAt !== null
+        ? Math.max(0, now - this.activeWorkRunStartedAt)
+        : 0;
+    return Math.min(this.snapshot.pomodoro.workSec * 1000, this.activeWorkAccumulatedMs + runningMs);
+  }
+
+  private commitActiveWorkProgress(now: number, finalize: boolean, exactDurationSec?: number): void {
+    const p = this.snapshot.pomodoro;
+    if (!this.activeWorkSessionId || p.phase !== 'work') return;
+
+    const elapsedSec =
+      exactDurationSec !== undefined
+        ? Math.max(0, Math.round(exactDurationSec))
+        : Math.floor(this.getActiveWorkElapsedMs(now) / 1000);
+
+    if (elapsedSec >= 1 && (finalize || elapsedSec > this.lastCommittedWorkSec)) {
+      const startedAt = this.activeWorkSessionStartedAt ?? now - elapsedSec * 1000;
+      this.timerRepo.upsertSession({
+        id: this.activeWorkSessionId,
+        mode: 'pomodoro',
+        label: p.linkedTaskTitle ? `Focus: ${p.linkedTaskTitle}` : 'Focus Session',
+        taskId: p.linkedTaskId,
+        startedAt,
+        endedAt: now,
+        durationSec: elapsedSec,
+        completed: true,
+      });
+      this.lastCommittedWorkSec = elapsedSec;
+      this.onFocusRecorded();
+    }
+
+    if (finalize) {
+      this.activeWorkSessionId = null;
+      this.activeWorkSessionStartedAt = null;
+      this.activeWorkRunStartedAt = null;
+      this.activeWorkAccumulatedMs = 0;
+      this.lastCommittedWorkSec = 0;
     }
   }
 
@@ -140,19 +194,13 @@ export class TimerEngine {
     const p = this.snapshot.pomodoro;
     const phaseDuration =
       p.phase === 'work' ? p.workSec : p.phase === 'short_break' ? p.shortBreakSec : p.longBreakSec;
-    const startedAt = p.startedAtEpochMs ?? now - phaseDuration * 1000;
 
     if (p.phase === 'work') {
-      this.timerRepo.recordSession({
-        mode: 'pomodoro',
-        label: p.linkedTaskTitle ? `Focus: ${p.linkedTaskTitle}` : 'Focus Session',
-        taskId: p.linkedTaskId,
-        startedAt,
-        endedAt: now,
-        durationSec: phaseDuration,
-        completed: true,
-      });
-      this.onFocusRecorded();
+      if (!this.activeWorkSessionId) {
+        this.activeWorkSessionId = crypto.randomUUID();
+        this.activeWorkSessionStartedAt = p.startedAtEpochMs ?? now - phaseDuration * 1000;
+      }
+      this.commitActiveWorkProgress(now, true, phaseDuration);
       p.phase = 'work';
       p.remainingSec = p.workSec;
       this.onNotify('Focus Complete', 'Your focus timer finished.');
@@ -300,6 +348,15 @@ export class TimerEngine {
       p.startedAtEpochMs = now;
       p.targetEndEpochMs = now + p.remainingSec * 1000;
       p.status = 'running';
+      if (p.phase === 'work') {
+        if (!this.activeWorkSessionId) {
+          this.activeWorkSessionId = crypto.randomUUID();
+          this.activeWorkSessionStartedAt = now;
+          this.activeWorkAccumulatedMs = 0;
+          this.lastCommittedWorkSec = 0;
+        }
+        this.activeWorkRunStartedAt = now;
+      }
       this.emit();
     }
     return this.getSnapshot();
@@ -309,9 +366,17 @@ export class TimerEngine {
     this.recomputeClockValues(false);
     const p = this.snapshot.pomodoro;
     if (p.status === 'running') {
+      const now = Date.now();
+      if (p.phase === 'work' && this.activeWorkRunStartedAt !== null) {
+        this.activeWorkAccumulatedMs += Math.max(0, now - this.activeWorkRunStartedAt);
+        this.activeWorkRunStartedAt = null;
+      }
       p.status = 'paused';
       p.startedAtEpochMs = null;
       p.targetEndEpochMs = null;
+      if (p.phase === 'work') {
+        this.commitActiveWorkProgress(now, false);
+      }
       this.emit();
     }
     return this.getSnapshot();
@@ -323,6 +388,14 @@ export class TimerEngine {
 
   resetPomodoro(): TimerStateSnapshot {
     const p = this.snapshot.pomodoro;
+    const now = Date.now();
+    if (p.phase === 'work') {
+      if (p.status === 'running' && this.activeWorkRunStartedAt !== null) {
+        this.activeWorkAccumulatedMs += Math.max(0, now - this.activeWorkRunStartedAt);
+        this.activeWorkRunStartedAt = null;
+      }
+      this.commitActiveWorkProgress(now, true);
+    }
     p.status = 'idle';
     p.phase = 'work';
     p.cycleIndex = 1;
@@ -335,6 +408,14 @@ export class TimerEngine {
 
   skipPomodoroPhase(): TimerStateSnapshot {
     const p = this.snapshot.pomodoro;
+    const now = Date.now();
+    if (p.phase === 'work') {
+      if (p.status === 'running' && this.activeWorkRunStartedAt !== null) {
+        this.activeWorkAccumulatedMs += Math.max(0, now - this.activeWorkRunStartedAt);
+        this.activeWorkRunStartedAt = null;
+      }
+      this.commitActiveWorkProgress(now, true);
+    }
     if (p.phase === 'work') {
       p.phase = p.cycleIndex >= p.totalCycles ? 'long_break' : 'short_break';
       p.remainingSec = p.phase === 'long_break' ? p.longBreakSec : p.shortBreakSec;
@@ -360,6 +441,10 @@ export class TimerEngine {
     focusMode?: boolean;
   }): TimerStateSnapshot {
     const p = this.snapshot.pomodoro;
+    const workChanged = opts.workSec !== undefined && Math.round(opts.workSec) !== p.workSec;
+    if (p.status !== 'running' && workChanged && this.activeWorkSessionId) {
+      this.commitActiveWorkProgress(Date.now(), true);
+    }
     if (opts.workSec !== undefined) {
       p.workSec = Math.max(1, Math.min(359999, Math.round(opts.workSec)));
       p.phase = 'work';
@@ -383,6 +468,15 @@ export class TimerEngine {
   }
 
   dispose(): void {
+    const p = this.snapshot.pomodoro;
+    if (this.activeWorkSessionId && p.phase === 'work') {
+      const now = Date.now();
+      if (p.status === 'running' && this.activeWorkRunStartedAt !== null) {
+        this.activeWorkAccumulatedMs += Math.max(0, now - this.activeWorkRunStartedAt);
+        this.activeWorkRunStartedAt = null;
+      }
+      this.commitActiveWorkProgress(now, true);
+    }
     if (this.tickInterval) {
       clearInterval(this.tickInterval);
       this.tickInterval = null;

@@ -26,7 +26,8 @@ export class TimerRepository {
     }));
   }
 
-  recordSession(input: {
+  upsertSession(input: {
+    id?: string;
     mode: TimerMode;
     label: string;
     taskId?: string | null;
@@ -35,11 +36,18 @@ export class TimerRepository {
     durationSec: number;
     completed: boolean;
   }): FocusSession {
-    const id = crypto.randomUUID();
+    const id = input.id ?? crypto.randomUUID();
+    const cleanDuration = Math.max(1, Math.round(input.durationSec));
     this.db
       .prepare(`
         INSERT INTO focus_sessions (id, mode, label, task_id, started_at, ended_at, duration_sec, completed)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          label = excluded.label,
+          task_id = excluded.task_id,
+          ended_at = excluded.ended_at,
+          duration_sec = excluded.duration_sec,
+          completed = excluded.completed
       `)
       .run(
         id,
@@ -48,7 +56,7 @@ export class TimerRepository {
         input.taskId ?? null,
         input.startedAt,
         input.endedAt,
-        Math.max(1, Math.round(input.durationSec)),
+        cleanDuration,
         input.completed ? 1 : 0
       );
     return {
@@ -58,9 +66,21 @@ export class TimerRepository {
       taskId: input.taskId ?? null,
       startedAt: input.startedAt,
       endedAt: input.endedAt,
-      durationSec: Math.max(1, Math.round(input.durationSec)),
+      durationSec: cleanDuration,
       completed: input.completed,
     };
+  }
+
+  recordSession(input: {
+    mode: TimerMode;
+    label: string;
+    taskId?: string | null;
+    startedAt: number;
+    endedAt: number;
+    durationSec: number;
+    completed: boolean;
+  }): FocusSession {
+    return this.upsertSession(input);
   }
 
   listSessions(limit = 50): FocusSession[] {

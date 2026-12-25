@@ -69,16 +69,43 @@ describe('TimerEngine, Classifier & Validation', () => {
     expect(notifyMock).toHaveBeenCalledWith('Timer Complete', 'DSA Sprint finished.');
     expect(repo.listSessions()).toHaveLength(1);
 
-    // Custom H:M:S focus timer (5m 10s = 310s) starts, logs session, and returns cleanly to idle
+    // Custom H:M:S focus timer logs elapsed time continuously & on reset/pause without needing 0:00 or double-counting
     engine.configurePomodoro({ workSec: 310 });
     engine.startPomodoro();
     expect(engine.getSnapshot().pomodoro.status).toBe('running');
-    vi.setSystemTime(new Date('2026-12-19T10:11:40.000Z'));
+
+    // After 75s elapsed while still running, recompute commits progress immediately
+    vi.setSystemTime(new Date('2026-12-19T10:07:35.000Z'));
+    engine.recomputeClockValues(true);
+    let sessions = repo.listSessions();
+    expect(sessions).toHaveLength(2);
+    expect(sessions[0].durationSec).toBe(75);
+
+    // Pausing at 120s updates that SAME session row in place (no duplicate row)
+    vi.setSystemTime(new Date('2026-12-19T10:08:20.000Z'));
+    engine.pausePomodoro();
+    sessions = repo.listSessions();
+    expect(sessions).toHaveLength(2);
+    expect(sessions[0].durationSec).toBe(120);
+
+    // Resuming and resetting early preserves 150s of elapsed focus time
+    engine.startPomodoro();
+    vi.setSystemTime(new Date('2026-12-19T10:08:50.000Z'));
+    engine.resetPomodoro();
+    sessions = repo.listSessions();
+    expect(sessions).toHaveLength(2);
+    expect(sessions[0].durationSec).toBe(150);
+
+    // Starting a new session and running to 0:00 logs the full 310s cleanly
+    engine.startPomodoro();
+    vi.setSystemTime(new Date('2026-12-19T10:14:10.000Z'));
     engine.recomputeClockValues(true);
     const pomoDone = engine.getSnapshot().pomodoro;
     expect(pomoDone.status).toBe('idle');
     expect(pomoDone.remainingSec).toBe(310);
-    expect(repo.listSessions()).toHaveLength(2);
+    sessions = repo.listSessions();
+    expect(sessions).toHaveLength(3);
+    expect(sessions[0].durationSec).toBe(310);
 
     engine.dispose();
     db.close();

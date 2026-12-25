@@ -47,6 +47,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     hackerrankUsername: '',
   },
   dailyGoalFocusMinutes: 120,
+  weeklyGoalFocusMinutes: 600,
   dailyGoalProblems: 3,
   dailyGoalTasks: 5,
 };

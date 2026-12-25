@@ -94,6 +94,7 @@ export interface AppSettings {
   weather: WeatherConfig;
   integrations: IntegrationsConfig;
   dailyGoalFocusMinutes: number;
+  weeklyGoalFocusMinutes: number;
   dailyGoalProblems: number;
   dailyGoalTasks: number;
 }

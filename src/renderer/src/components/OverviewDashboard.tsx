@@ -4,6 +4,7 @@ import {
   Activity,
   ArrowDownRight,
   ArrowUpRight,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -15,10 +16,12 @@ import {
   LayoutGrid,
   Lock,
   Monitor,
+  Pencil,
   Plus,
   RefreshCw,
   Sparkles,
   Unlock,
+  X,
 } from 'lucide-react';
 import {
   Area,
@@ -96,6 +99,17 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   const [hoveredWidgetId, setHoveredWidgetId] = useState<string | null>(null);
   const [syncingLeetCode, setSyncingLeetCode] = useState(false);
   const [leetCodeNeedsVerify, setLeetCodeNeedsVerify] = useState(false);
+  const [editingFocusTarget, setEditingFocusTarget] = useState(false);
+  const [targetHours, setTargetHours] = useState(
+    Math.floor((settings.weeklyGoalFocusMinutes || 600) / 60)
+  );
+  const [targetMins, setTargetMins] = useState((settings.weeklyGoalFocusMinutes || 600) % 60);
+
+  useEffect(() => {
+    const total = settings.weeklyGoalFocusMinutes || 600;
+    setTargetHours(Math.floor(total / 60));
+    setTargetMins(total % 60);
+  }, [settings.weeklyGoalFocusMinutes]);
 
   const lcProfile = coding?.leetcodeProfile ?? null;
 
@@ -143,6 +157,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   const weekDelta = lastWeekScore !== null ? currentScore - lastWeekScore : null;
 
   const focusMinutes = productivity?.currentWeek.breakdown.focusMinutes ?? 0;
+  const weeklyFocusTarget = Math.max(15, settings.weeklyGoalFocusMinutes || settings.dailyGoalFocusMinutes * 5);
   const tasksCompleted = productivity?.currentWeek.breakdown.tasksCompleted ?? 0;
   const tasksTotal = productivity?.currentWeek.breakdown.tasksTotal ?? 0;
   const taskCompletionPct = tasksTotal > 0 ? Math.min(100, Math.round((tasksCompleted / tasksTotal) * 100)) : 0;
@@ -278,20 +293,85 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
 
         {/* Focus & Tasks */}
         <div className={`${SURFACE} flex flex-col justify-between p-4`}>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-[13px] font-medium text-zinc-400">Focus &amp; Tasks</span>
-            <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-zinc-300">
-              <Clock3 className="h-3.5 w-3.5" />
-            </span>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
-            <div className="text-2xl font-semibold tracking-tight text-white tabular-nums">
-              {formatMinutesCompact(focusMinutes)}
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setEditingFocusTarget((v) => !v)}
+                className="flex h-6 items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.04] px-2 text-[11px] font-medium text-zinc-300 transition hover:border-white/20 hover:text-white"
+                title="Edit weekly focus target"
+              >
+                {editingFocusTarget ? <X className="h-3 w-3" /> : <Pencil className="h-3 w-3" />}
+                <span>{editingFocusTarget ? 'Cancel' : 'Target'}</span>
+              </button>
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-zinc-300">
+                <Clock3 className="h-3.5 w-3.5" />
+              </span>
             </div>
-            <span className="text-[13px] font-medium text-zinc-300 tabular-nums">
-              {tasksCompleted}/{tasksTotal} tasks
-            </span>
           </div>
+
+          {editingFocusTarget ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const total = Math.max(
+                  15,
+                  Math.min(10080, Math.floor(targetHours) * 60 + Math.floor(targetMins))
+                );
+                await window.deskspace.settings.update({ weeklyGoalFocusMinutes: total });
+                setEditingFocusTarget(false);
+                onNotify(`Weekly focus target saved (${Math.floor(total / 60)}h ${total % 60}m).`);
+              }}
+              className="mt-2 flex items-end gap-1.5"
+            >
+              <label className="min-w-0 flex-1 text-[11px] text-zinc-400">
+                Hrs
+                <input
+                  type="number"
+                  min={0}
+                  max={168}
+                  value={targetHours}
+                  onChange={(e) =>
+                    setTargetHours(Math.max(0, Math.min(168, Number(e.target.value) || 0)))
+                  }
+                  className="mt-0.5 w-full rounded-md border border-white/[0.1] bg-[#0A0C10] px-2 py-1 text-xs text-white outline-none focus:border-white/30"
+                />
+              </label>
+              <label className="min-w-0 flex-1 text-[11px] text-zinc-400">
+                Min
+                <input
+                  type="number"
+                  min={0}
+                  max={59}
+                  value={targetMins}
+                  onChange={(e) =>
+                    setTargetMins(Math.max(0, Math.min(59, Number(e.target.value) || 0)))
+                  }
+                  className="mt-0.5 w-full rounded-md border border-white/[0.1] bg-[#0A0C10] px-2 py-1 text-xs text-white outline-none focus:border-white/30"
+                />
+              </label>
+              <button
+                type="submit"
+                className="inline-flex h-[28px] shrink-0 items-center gap-1 rounded-md bg-white px-2.5 text-[11px] font-semibold text-zinc-950 transition hover:bg-zinc-200"
+              >
+                <Check className="h-3 w-3" /> Save
+              </button>
+            </form>
+          ) : (
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <div className="text-2xl font-semibold tracking-tight text-white tabular-nums">
+                {formatMinutesCompact(focusMinutes)}
+                <span className="ml-1.5 text-xs font-normal text-zinc-500">
+                  / {formatMinutesCompact(weeklyFocusTarget)}
+                </span>
+              </div>
+              <span className="text-[13px] font-medium text-zinc-300 tabular-nums">
+                {tasksCompleted}/{tasksTotal} tasks
+              </span>
+            </div>
+          )}
+
           <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
             <div
               className="h-full rounded-full bg-white/80 transition-all"

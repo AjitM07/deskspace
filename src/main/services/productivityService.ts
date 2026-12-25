@@ -110,13 +110,15 @@ export class ProductivityService {
     const pomodoroSec = this.timerRepo.getFocusSecondsBetween(dayStart, dayEnd);
     const pomodoroMinutes = Math.round(pomodoroSec / 60);
     const focusMinutes = pomodoroMinutes;
-    const focusScore = Math.min(
-      100,
-      Math.round((focusMinutes / Math.max(15, settings.dailyGoalFocusMinutes)) * 100)
+    const weeklyFocusTarget = Math.max(
+      15,
+      settings.weeklyGoalFocusMinutes || settings.dailyGoalFocusMinutes * 5
     );
+    const dailyFocusTarget = Math.max(15, Math.round(weeklyFocusTarget / 7));
+    const focusScore = Math.min(100, Math.round((focusMinutes / dailyFocusTarget) * 100));
 
     const goalTasksRatio = Math.min(1, completedToday.length / Math.max(1, settings.dailyGoalTasks));
-    const goalFocusRatio = Math.min(1, focusMinutes / Math.max(15, settings.dailyGoalFocusMinutes));
+    const goalFocusRatio = Math.min(1, focusMinutes / dailyFocusTarget);
     const goalCodeRatio = Math.min(1, problemsSolved / Math.max(1, settings.dailyGoalProblems));
     const goalsScore = Math.round(((goalTasksRatio + goalFocusRatio + goalCodeRatio) / 3) * 100);
 
@@ -211,13 +213,14 @@ export class ProductivityService {
     const pomodoroSec = this.timerRepo.getFocusSecondsBetween(weekStartMs, weekEndMs);
     const pomodoroMinutes = Math.round(pomodoroSec / 60);
     const focusMinutes = pomodoroMinutes;
-    const focusScore = Math.min(
-      100,
-      Math.round((focusMinutes / Math.max(15, settings.dailyGoalFocusMinutes * 5)) * 100)
+    const weeklyFocusTarget = Math.max(
+      15,
+      settings.weeklyGoalFocusMinutes || settings.dailyGoalFocusMinutes * 5
     );
+    const focusScore = Math.min(100, Math.round((focusMinutes / weeklyFocusTarget) * 100));
 
     const goalTasksRatio = Math.min(1, completedThisWeek.length / Math.max(1, settings.dailyGoalTasks * 5));
-    const goalFocusRatio = Math.min(1, focusMinutes / Math.max(15, settings.dailyGoalFocusMinutes * 5));
+    const goalFocusRatio = Math.min(1, focusMinutes / weeklyFocusTarget);
     const goalCodeRatio = Math.min(1, problemsSolved / Math.max(1, settings.dailyGoalProblems * 5));
     const goalsScore = Math.round(((goalTasksRatio + goalFocusRatio + goalCodeRatio) / 3) * 100);
 

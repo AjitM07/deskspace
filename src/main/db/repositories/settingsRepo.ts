@@ -36,6 +36,11 @@ export class SettingsRepository {
           ...DEFAULT_APP_SETTINGS.weather,
           ...(parsed.weather ?? {}),
         },
+        weeklyGoalFocusMinutes:
+          parsed.weeklyGoalFocusMinutes ??
+          (parsed.dailyGoalFocusMinutes
+            ? parsed.dailyGoalFocusMinutes * 5
+            : DEFAULT_APP_SETTINGS.weeklyGoalFocusMinutes),
         integrations: {
           githubUsername:
             parsed.integrations?.githubUsername ?? DEFAULT_APP_SETTINGS.integrations.githubUsername,
@@ -80,6 +85,9 @@ export class SettingsRepository {
           partial.integrations?.hackerrankUsername ?? current.integrations.hackerrankUsername,
       },
     };
+    if (partial.weeklyGoalFocusMinutes !== undefined && partial.dailyGoalFocusMinutes === undefined) {
+      next.dailyGoalFocusMinutes = Math.max(15, Math.round(next.weeklyGoalFocusMinutes / 7));
+    }
     const now = Date.now();
     this.db
       .prepare(

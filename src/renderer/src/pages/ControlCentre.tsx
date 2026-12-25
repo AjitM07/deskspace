@@ -171,7 +171,8 @@ export const ControlCentre: React.FC = () => {
   }
 
   const weightsDirty =
-    JSON.stringify(draftSettings.scoringWeights) !== JSON.stringify(settings.scoringWeights);
+    JSON.stringify(draftSettings.scoringWeights) !== JSON.stringify(settings.scoringWeights) ||
+    draftSettings.weeklyGoalFocusMinutes !== settings.weeklyGoalFocusMinutes;
   const appearanceDirty =
     draftSettings.widgetTheme !== settings.widgetTheme ||
     draftSettings.themeMode !== settings.themeMode ||
@@ -647,7 +648,13 @@ export const ControlCentre: React.FC = () => {
                       type="button"
                       onClick={() =>
                         setDraftSettings((prev) =>
-                          prev ? { ...prev, scoringWeights: settings.scoringWeights } : prev
+                          prev
+                            ? {
+                              ...prev,
+                              scoringWeights: settings.scoringWeights,
+                              weeklyGoalFocusMinutes: settings.weeklyGoalFocusMinutes,
+                            }
+                            : prev
                         )
                       }
                       className={BTN_GLASS}
@@ -659,13 +666,16 @@ export const ControlCentre: React.FC = () => {
                     type="button"
                     onClick={() =>
                       void updateSettings(
-                        { scoringWeights: draftSettings.scoringWeights },
-                        'Scoring weights saved.'
+                        {
+                          scoringWeights: draftSettings.scoringWeights,
+                          weeklyGoalFocusMinutes: draftSettings.weeklyGoalFocusMinutes,
+                        },
+                        'Scoring weights & weekly focus target saved.'
                       )
                     }
                     className={`${BTN_PRIMARY} inline-flex items-center gap-1.5`}
                   >
-                    <Save className="h-3.5 w-3.5" /> Save Weights
+                    <Save className="h-3.5 w-3.5" /> Save Changes
                   </button>
                 </div>
               </div>
@@ -701,6 +711,74 @@ export const ControlCentre: React.FC = () => {
                       />
                     </label>
                   ))}
+                </div>
+              </div>
+
+              <div className={`${PANEL} space-y-3 p-4`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold text-white">Focus Mode — Weekly Target</h2>
+                    <p className="text-[13px] text-zinc-400">
+                      Time passed on the Focus timer counts continuously toward this Monday–Sunday goal.
+                    </p>
+                  </div>
+                  <span className="rounded-md border border-white/[0.08] bg-[#0B0D12] px-2.5 py-1 text-xs font-medium text-zinc-200 tabular-nums">
+                    {Math.floor(draftSettings.weeklyGoalFocusMinutes / 60)}h {draftSettings.weeklyGoalFocusMinutes % 60}m / week ({draftSettings.weeklyGoalFocusMinutes} min)
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                  <label className={`${SUBPANEL} p-3 text-zinc-300`}>
+                    Target Hours
+                    <input
+                      type="number"
+                      min={0}
+                      max={168}
+                      value={Math.floor(draftSettings.weeklyGoalFocusMinutes / 60)}
+                      onChange={(e) => {
+                        const hrs = Math.max(0, Math.min(168, Math.floor(Number(e.target.value) || 0)));
+                        const mins = draftSettings.weeklyGoalFocusMinutes % 60;
+                        const total = Math.max(15, Math.min(10080, hrs * 60 + mins));
+                        setDraftSettings((prev) =>
+                          prev ? { ...prev, weeklyGoalFocusMinutes: total } : prev
+                        );
+                      }}
+                      className={`${INPUT_CLS} mt-1.5 w-full`}
+                    />
+                  </label>
+                  <label className={`${SUBPANEL} p-3 text-zinc-300`}>
+                    Additional Minutes
+                    <input
+                      type="number"
+                      min={0}
+                      max={59}
+                      value={draftSettings.weeklyGoalFocusMinutes % 60}
+                      onChange={(e) => {
+                        const hrs = Math.floor(draftSettings.weeklyGoalFocusMinutes / 60);
+                        const mins = Math.max(0, Math.min(59, Math.floor(Number(e.target.value) || 0)));
+                        const total = Math.max(15, Math.min(10080, hrs * 60 + mins));
+                        setDraftSettings((prev) =>
+                          prev ? { ...prev, weeklyGoalFocusMinutes: total } : prev
+                        );
+                      }}
+                      className={`${INPUT_CLS} mt-1.5 w-full`}
+                    />
+                  </label>
+                </div>
+
+                <div className="flex justify-end border-t border-white/[0.06] pt-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void updateSettings(
+                        { weeklyGoalFocusMinutes: draftSettings.weeklyGoalFocusMinutes },
+                        `Weekly focus target saved (${Math.floor(draftSettings.weeklyGoalFocusMinutes / 60)}h ${draftSettings.weeklyGoalFocusMinutes % 60}m).`
+                      )
+                    }
+                    className={`${BTN_PRIMARY} inline-flex items-center gap-1.5`}
+                  >
+                    <Save className="h-3.5 w-3.5" /> Save Weekly Target
+                  </button>
                 </div>
               </div>
             </div>

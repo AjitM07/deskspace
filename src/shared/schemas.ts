@@ -45,6 +45,7 @@ export const UpdateSettingsSchema = z
     screenTimePaused: z.boolean().optional(),
     idleThresholdSec: z.number().int().min(10).max(3600).optional(),
     dailyGoalFocusMinutes: z.number().int().min(1).max(1440).optional(),
+    weeklyGoalFocusMinutes: z.number().int().min(15).max(10080).optional(),
     dailyGoalProblems: z.number().int().min(1).max(200).optional(),
     dailyGoalTasks: z.number().int().min(1).max(200).optional(),
   })
