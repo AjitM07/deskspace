@@ -95,6 +95,20 @@ export const CalendarWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
     [events, selectedDate]
   );
 
+  const weekEventEntries = useMemo(() => {
+    const out: Array<{ ev: CalendarEvent; occDate: Date; key: string }> = [];
+    for (const d of weekDays) {
+      const dayKey = toLocalDateKeyClient(d);
+      const dayMatches = events
+        .filter((ev) => eventOccursOnDate(ev, d))
+        .sort((a, b) => a.startAt - b.startAt);
+      for (const ev of dayMatches) {
+        out.push({ ev, occDate: d, key: `${ev.id}:${dayKey}` });
+      }
+    }
+    return out;
+  }, [events, weekDays]);
+
   const upcomingEvents = useMemo(() => {
     const now = Date.now() - 3600_000;
     return events.filter((e) => e.startAt >= now || e.recurrence !== 'none').slice(0, 8);
@@ -308,19 +322,41 @@ export const CalendarWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
       )}
 
       <div className="ds-scroll min-h-0 flex-1 divide-y divide-white/[0.08] overflow-y-auto pr-0.5">
-        {(viewMode === 'agenda' ? upcomingEvents : selectedDayEvents).length === 0 ? (
-          <div className="py-3 text-center text-[13px] text-[var(--ds-text-secondary)]">
-            No events
-          </div>
-        ) : (
-          (viewMode === 'agenda' ? upcomingEvents : selectedDayEvents).map((ev) => (
-            <div key={ev.id} className="group flex items-center justify-between gap-2 py-1.5 text-sm">
+        {(() => {
+          const displayedEntries =
+            viewMode === 'agenda'
+              ? upcomingEvents.map((ev) => ({
+                  ev,
+                  occDate: new Date(ev.startAt),
+                  key: ev.id,
+                }))
+              : viewMode === 'week'
+                ? weekEventEntries
+                : selectedDayEvents.map((ev) => ({
+                    ev,
+                    occDate: selectedDate,
+                    key: `${ev.id}:${selectedKey}`,
+                  }));
+
+          if (displayedEntries.length === 0) {
+            return (
+              <div className="py-3 text-center text-[13px] text-[var(--ds-text-secondary)]">
+                No events
+              </div>
+            );
+          }
+
+          return displayedEntries.map(({ ev, occDate, key }) => (
+            <div key={key} className="group flex items-center justify-between gap-2 py-1.5 text-sm">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="h-2.5 w-1 shrink-0 rounded-full" style={{ backgroundColor: resolveEventColor(ev.color) }} />
+                <span
+                  className="h-2.5 w-1 shrink-0 rounded-full"
+                  style={{ backgroundColor: resolveEventColor(ev.color) }}
+                />
                 <div className="min-w-0">
                   <div className="truncate font-medium">{ev.title}</div>
                   <div className="text-[11px] leading-tight text-[var(--ds-text-secondary)]">
-                    {new Date(ev.startAt).toLocaleDateString(undefined, {
+                    {occDate.toLocaleDateString(undefined, {
                       weekday: 'short',
                       month: 'short',
                       day: 'numeric',
@@ -336,8 +372,8 @@ export const CalendarWidget: React.FC<{ widget: WidgetInstance }> = ({ widget })
                 <Trash2 className="h-3 w-3" />
               </button>
             </div>
-          ))
-        )}
+          ));
+        })()}
       </div>
     </div>
   );

@@ -213,16 +213,26 @@ function renderMiniContent(type: WidgetType): React.ReactNode {
             <span className="text-lg font-semibold tabular-nums leading-none">78</span>
             <span className="text-[10px] text-white/50">/ 100</span>
           </div>
-          <div className="flex h-6 items-end gap-1">
-            {[42, 65, 78, 55, 88, 30, 12].map((v, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center gap-0.5">
-                <div
-                  className={`w-full rounded-t ${i === 4 ? 'bg-white/85' : 'bg-white/35'}`}
-                  style={{ height: `${Math.max(3, Math.round((v / 100) * 18))}px` }}
-                />
-              </div>
-            ))}
-          </div>
+          <svg viewBox="0 0 120 26" className="h-7 w-full overflow-visible">
+            <defs>
+              <linearGradient id="preview-prod-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--ds-accent)" stopOpacity={0.32} />
+                <stop offset="100%" stopColor="var(--ds-accent)" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <path
+              d="M 4 17 C 18 11, 28 8, 42 7 C 56 6, 66 13, 80 5 C 92 1, 104 16, 116 20 L 116 25 L 4 25 Z"
+              fill="url(#preview-prod-grad)"
+            />
+            <path
+              d="M 4 17 C 18 11, 28 8, 42 7 C 56 6, 66 13, 80 5 C 92 1, 104 16, 116 20"
+              fill="none"
+              stroke="var(--ds-accent)"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+            />
+            <circle cx="80" cy="5" r="2.2" fill="#ffffff" stroke="var(--ds-accent)" strokeWidth="1.2" />
+          </svg>
         </div>
       );
 

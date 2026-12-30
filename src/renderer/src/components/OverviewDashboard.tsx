@@ -211,15 +211,14 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
     },
   ];
 
-  const chartData = useMemo(
-    () =>
-      (selectedWeek?.dailyScores ?? []).map((pt) => ({
-        day: pt.dayLabel,
-        score: Math.round(pt.score),
-        dateKey: pt.dateKey,
-      })),
-    [selectedWeek]
-  );
+  const chartData = useMemo(() => {
+    const todayKey = productivity?.today.dateKey ?? '9999-99-99';
+    return (selectedWeek?.dailyScores ?? []).map((pt) => ({
+      day: pt.dayLabel,
+      score: pt.dateKey > todayKey ? null : Math.round(pt.score),
+      dateKey: pt.dateKey,
+    }));
+  }, [selectedWeek, productivity?.today.dateKey]);
 
   return (
     <motion.div
@@ -528,8 +527,8 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 <AreaChart data={chartData} margin={{ top: 6, right: 8, left: -26, bottom: 0 }}>
                   <defs>
                     <linearGradient id="overviewScoreGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#ffffff" stopOpacity={0.22} />
-                      <stop offset="100%" stopColor="#ffffff" stopOpacity={0.0} />
+                      <stop offset="0%" stopColor="var(--ds-accent)" stopOpacity={0.30} />
+                      <stop offset="100%" stopColor="var(--ds-accent)" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" vertical={false} />
@@ -547,7 +546,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={{ stroke: 'rgba(255,255,255,0.14)', strokeWidth: 1 }}
+                    cursor={{ stroke: 'var(--ds-accent-border)', strokeWidth: 1 }}
                     contentStyle={{
                       backgroundColor: '#0B0D12',
                       border: '1px solid rgba(255,255,255,0.12)',
@@ -561,11 +560,13 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                   <Area
                     type="monotone"
                     dataKey="score"
-                    stroke="#e4e4e7"
-                    strokeWidth={1.75}
+                    connectNulls={false}
+                    stroke="var(--ds-accent)"
+                    strokeWidth={2}
+                    strokeLinecap="round"
                     fill="url(#overviewScoreGrad)"
-                    dot={{ r: 2.5, fill: '#ffffff', strokeWidth: 0 }}
-                    activeDot={{ r: 4, fill: '#ffffff', stroke: '#090B0F', strokeWidth: 2 }}
+                    dot={{ r: 2.5, fill: 'var(--ds-accent)', strokeWidth: 0 }}
+                    activeDot={{ r: 4.5, fill: '#ffffff', stroke: 'var(--ds-accent)', strokeWidth: 2 }}
                   />
                 </AreaChart>
               </ResponsiveContainer>
