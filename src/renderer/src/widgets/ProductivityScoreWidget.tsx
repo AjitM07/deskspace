@@ -8,7 +8,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Award, ChevronLeft, ChevronRight, Flame, TrendingUp } from 'lucide-react';
+import { Award, ChevronLeft, ChevronRight, Flame, RefreshCw, TrendingUp } from 'lucide-react';
 import { ProductivityOverview, WidgetInstance } from '@shared/types';
 import { useElementSize } from '../hooks/useElementSize';
 import { useWidgetAction } from '../hooks/useWidgetAction';
@@ -45,6 +45,24 @@ export const ProductivityScoreWidget: React.FC<{ widget: WidgetInstance }> = ({ 
   const { ref, width, height } = useElementSize<HTMLDivElement>();
   const [overview, setOverview] = useState<ProductivityOverview | null>(null);
   const [weekIndex, setWeekIndex] = useState(0);
+  const [syncingLeetCode, setSyncingLeetCode] = useState(false);
+
+  const handleSyncLeetCode = async () => {
+    if (syncingLeetCode) return;
+    setSyncingLeetCode(true);
+    try {
+      await window.deskspace.coding.syncLeetCode();
+      const fresh = await window.deskspace.productivity.overview();
+      setOverview(fresh);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('LEETCODE_CHALLENGE_REQUIRED')) {
+        void window.deskspace.coding.openLeetCodeVerify();
+      }
+    } finally {
+      setSyncingLeetCode(false);
+    }
+  };
 
   useEffect(() => {
     void window.deskspace.productivity.overview().then(setOverview);
@@ -61,6 +79,8 @@ export const ProductivityScoreWidget: React.FC<{ widget: WidgetInstance }> = ({ 
       setWeekIndex((prev) => Math.max(0, prev - 1));
     } else if (action === 'productivity:this-week') {
       setWeekIndex(0);
+    } else if (action === 'productivity:sync-leetcode') {
+      void handleSyncLeetCode();
     }
   });
 
@@ -100,30 +120,38 @@ export const ProductivityScoreWidget: React.FC<{ widget: WidgetInstance }> = ({ 
     >
       <div className="min-w-0 shrink-0">
         <div className="flex items-center justify-between gap-1.5">
-          <div className="ds-widget-title truncate">Productivity</div>
-          <div
-            data-no-drag="true"
-            className="flex shrink-0 items-center gap-0.5 rounded-full bg-white/[0.08] px-1 py-0.5 text-[12px] font-medium text-white/85"
-          >
+          <div className="ds-widget-title min-w-0 flex-1 truncate">Productivity</div>
+          <div data-no-drag="true" className="flex shrink-0 items-center gap-1">
             <button
               type="button"
-              disabled={!canGoPrev}
-              onClick={() => setWeekIndex((i) => Math.min(history.length - 1, i + 1))}
-              title="Previous stored week"
-              className="rounded-full p-0.5 transition hover:bg-white/15 disabled:opacity-30"
+              disabled={syncingLeetCode}
+              onClick={() => void handleSyncLeetCode()}
+              title="Sync LeetCode (@ajit_m07)"
+              className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.08] text-white/80 transition hover:bg-white/15 hover:text-white disabled:opacity-50"
             >
-              <ChevronLeft className="h-3 w-3" />
+              <RefreshCw className={`h-3 w-3 ${syncingLeetCode ? 'animate-spin' : ''}`} />
             </button>
-            <span className="px-1 whitespace-nowrap">{weekLabel}</span>
-            <button
-              type="button"
-              disabled={!canGoNext}
-              onClick={() => setWeekIndex((i) => Math.max(0, i - 1))}
-              title="Next week"
-              className="rounded-full p-0.5 transition hover:bg-white/15 disabled:opacity-30"
-            >
-              <ChevronRight className="h-3 w-3" />
-            </button>
+            <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-white/[0.08] px-1 py-0.5 text-[12px] font-medium text-white/85">
+              <button
+                type="button"
+                disabled={!canGoPrev}
+                onClick={() => setWeekIndex((i) => Math.min(history.length - 1, i + 1))}
+                title="Previous stored week"
+                className="rounded-full p-0.5 transition hover:bg-white/15 disabled:opacity-30"
+              >
+                <ChevronLeft className="h-3 w-3" />
+              </button>
+              <span className="px-1 whitespace-nowrap">{weekLabel}</span>
+              <button
+                type="button"
+                disabled={!canGoNext}
+                onClick={() => setWeekIndex((i) => Math.max(0, i - 1))}
+                title="Next week"
+                className="rounded-full p-0.5 transition hover:bg-white/15 disabled:opacity-30"
+              >
+                <ChevronRight className="h-3 w-3" />
+              </button>
+            </div>
           </div>
         </div>
 

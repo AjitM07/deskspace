@@ -300,6 +300,13 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ widget, settings, chil
             <div className="px-2.5 py-1 text-[12px] tracking-wider text-slate-400 uppercase">Productivity</div>
             <button
               type="button"
+              onClick={() => dispatchWidgetAction(widget.id, 'productivity:sync-leetcode')}
+              className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1 text-left hover:bg-white/12"
+            >
+              <RefreshCw className="h-3 w-3" /> Sync LeetCode (@ajit_m07)
+            </button>
+            <button
+              type="button"
               onClick={() => dispatchWidgetAction(widget.id, 'productivity:prev-week')}
               className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1 text-left hover:bg-white/12"
             >
