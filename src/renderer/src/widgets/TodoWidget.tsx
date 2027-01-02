@@ -8,6 +8,7 @@ export const TodoWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) => 
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [quickTitle, setQuickTitle] = useState('');
   const [quickDaily, setQuickDaily] = useState(false);
+  const [quickStayOnTop, setQuickStayOnTop] = useState(true);
   const [dragId, setDragId] = useState<string | null>(null);
 
   const showCompleted = Boolean(widget.config?.showCompleted ?? false);
@@ -31,10 +32,12 @@ export const TodoWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) => 
       dueAt: null,
       recurrence: quickDaily ? 'daily' : 'none',
       isDailyRoutine: quickDaily,
+      stayOnTop: quickDaily ? quickStayOnTop : false,
       syncTarget: 'none',
     });
     setQuickTitle('');
     setQuickDaily(false);
+    setQuickStayOnTop(true);
   };
 
   const handleDrop = (targetId: string) => {
@@ -80,7 +83,13 @@ export const TodoWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) => 
           />
           <button
             type="button"
-            onClick={() => setQuickDaily((v) => !v)}
+            onClick={() =>
+              setQuickDaily((v) => {
+                const next = !v;
+                if (next) setQuickStayOnTop(true);
+                return next;
+              })
+            }
             title={quickDaily ? 'Daily at 12:00 AM (click to make one-time)' : 'Make daily (repeats at 12:00 AM)'}
             className={`flex h-5 items-center gap-1 rounded-full px-1.5 text-[12px] font-medium transition ${
               quickDaily
@@ -99,6 +108,17 @@ export const TodoWidget: React.FC<{ widget: WidgetInstance }> = ({ widget }) => 
             <Plus className="h-3.5 w-3.5" />
           </button>
         </div>
+        {quickDaily && (
+          <label className="mt-1 flex cursor-pointer items-center gap-2 px-3 text-[12px] text-[var(--ds-text-secondary)] hover:text-[var(--ds-text-primary)]">
+            <input
+              type="checkbox"
+              checked={quickStayOnTop}
+              onChange={(e) => setQuickStayOnTop(e.target.checked)}
+              className="h-3.5 w-3.5 cursor-pointer rounded accent-[var(--ds-accent)]"
+            />
+            <span>Stay at top</span>
+          </label>
+        )}
       </form>
 
       {/* Clean Task List */}

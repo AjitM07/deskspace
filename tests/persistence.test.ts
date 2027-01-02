@@ -57,7 +57,7 @@ describe('SQLite Persistence & Repositories', () => {
     const versions = db
       .prepare('SELECT version FROM schema_migrations ORDER BY version ASC')
       .all() as Array<{ version: number }>;
-    expect(versions.map((v) => v.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(versions.map((v) => v.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     const settings = new SettingsRepository(db).get();
     expect(settings.integrations.leetcodeUsername).toBe('ajit_m07');
     expect(settings.gridSize).toBe(20);
@@ -97,6 +97,26 @@ describe('SQLite Persistence & Repositories', () => {
     const tomorrowActive = repo.list().filter((x) => x.routineDateKey === tomorrow && x.status === 'todo');
     expect(tomorrowActive).toHaveLength(1);
     expect(tomorrowActive[0].title).toBe('Daily 12 AM DSA');
+    // Daily tasks stay at top by default unless stayOnTop is explicitly false
+    const regularFirst = repo.upsert({ title: 'Normal Earlier Task', category: 'Personal' });
+    const unpinnedDaily = repo.upsert({
+      title: 'Unpinned Daily',
+      category: 'Personal',
+      isDailyRoutine: true,
+      stayOnTop: false,
+    });
+    const pinnedDaily = repo.upsert({
+      title: 'Pinned Daily',
+      category: 'Personal',
+      isDailyRoutine: true,
+    });
+    expect(pinnedDaily.stayOnTop).toBe(true);
+    expect(unpinnedDaily.stayOnTop).toBe(false);
+    expect(regularFirst.stayOnTop).toBe(false);
+
+    const activeIds = repo.list().filter((x) => x.status === 'todo').map((x) => x.title);
+    expect(activeIds.indexOf('Pinned Daily')).toBeLessThan(activeIds.indexOf('Normal Earlier Task'));
+    expect(activeIds.indexOf('Normal Earlier Task')).toBeLessThan(activeIds.indexOf('Unpinned Daily'));
     db.close();
   });
 

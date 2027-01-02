@@ -178,6 +178,7 @@ export interface TaskItem {
   reminded: boolean;
   recurrence: TaskRecurrence;
   isDailyRoutine: boolean;
+  stayOnTop: boolean;
   routineTemplateId: string | null;
   routineDateKey: string | null;
   syncTarget: TaskSyncTarget;

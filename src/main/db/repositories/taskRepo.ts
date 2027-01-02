@@ -23,6 +23,7 @@ interface TaskRow {
   reminded: number;
   recurrence: TaskRecurrence;
   is_daily_routine: number;
+  stay_on_top: number;
   routine_template_id: string | null;
   routine_date_key: string | null;
   sync_target: TaskSyncTarget;
@@ -53,7 +54,9 @@ export class TaskRepository {
 
   list(): TaskItem[] {
     const taskRows = this.db
-      .prepare('SELECT * FROM tasks ORDER BY status ASC, sort_order ASC, created_at DESC')
+      .prepare(
+        "SELECT * FROM tasks ORDER BY status ASC, CASE WHEN (is_daily_routine = 1 OR recurrence = 'daily') AND stay_on_top = 1 THEN 0 ELSE 1 END ASC, sort_order ASC, created_at DESC"
+      )
       .all() as TaskRow[];
     const subtaskRows = this.db
       .prepare('SELECT * FROM task_subtasks ORDER BY sort_order ASC')
@@ -85,6 +88,7 @@ export class TaskRepository {
       reminded: r.reminded === 1,
       recurrence: r.recurrence,
       isDailyRoutine: r.is_daily_routine === 1,
+      stayOnTop: r.stay_on_top === 1,
       routineTemplateId: r.routine_template_id ?? null,
       routineDateKey: r.routine_date_key ?? null,
       syncTarget: (r.sync_target || 'none') as TaskSyncTarget,
@@ -112,6 +116,7 @@ export class TaskRepository {
     reminderAt?: number | null;
     recurrence?: TaskRecurrence;
     isDailyRoutine?: boolean;
+    stayOnTop?: boolean;
     routineTemplateId?: string | null;
     routineDateKey?: string | null;
     syncTarget?: TaskSyncTarget;
@@ -122,6 +127,13 @@ export class TaskRepository {
     const id = existing?.id ?? input.id ?? crypto.randomUUID();
     const isDailyRoutine =
       input.isDailyRoutine !== undefined ? input.isDailyRoutine : existing?.isDailyRoutine ?? false;
+    const isDaily = isDailyRoutine || (input.recurrence ?? existing?.recurrence ?? 'none') === 'daily';
+    const stayOnTop =
+      input.stayOnTop !== undefined
+        ? input.stayOnTop
+        : existing
+          ? existing.stayOnTop
+          : isDaily;
     const routineTemplateId = isDailyRoutine
       ? input.routineTemplateId ?? existing?.routineTemplateId ?? id
       : null;
@@ -142,9 +154,9 @@ export class TaskRepository {
             INSERT INTO tasks (
               id, title, description, category, project, priority, status,
               due_at, reminder_at, reminded, recurrence, is_daily_routine,
-              routine_template_id, routine_date_key, sync_target, sort_order,
+              stay_on_top, routine_template_id, routine_date_key, sync_target, sort_order,
               completed_at, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `)
           .run(
             id,
@@ -159,6 +171,7 @@ export class TaskRepository {
             0,
             input.recurrence ?? (isDailyRoutine ? 'daily' : 'none'),
             isDailyRoutine ? 1 : 0,
+            stayOnTop ? 1 : 0,
             routineTemplateId,
             routineDateKey,
             syncTarget,
@@ -179,7 +192,7 @@ export class TaskRepository {
               title = ?, description = ?, category = ?, project = ?,
               priority = ?, status = ?, due_at = ?, reminder_at = ?,
               reminded = CASE WHEN ? IS NOT NULL AND ? != reminder_at THEN 0 ELSE reminded END,
-              recurrence = ?, is_daily_routine = ?, routine_template_id = ?,
+              recurrence = ?, is_daily_routine = ?, stay_on_top = ?, routine_template_id = ?,
               routine_date_key = ?, sync_target = ?, completed_at = ?, updated_at = ?
             WHERE id = ?
           `)
@@ -196,6 +209,7 @@ export class TaskRepository {
             input.reminderAt !== undefined ? input.reminderAt : existing.reminderAt,
             input.recurrence ?? existing.recurrence,
             isDailyRoutine ? 1 : 0,
+            stayOnTop ? 1 : 0,
             routineTemplateId,
             routineDateKey,
             syncTarget,
@@ -264,9 +278,9 @@ export class TaskRepository {
             INSERT INTO tasks (
               id, title, description, category, project, priority, status,
               due_at, reminder_at, reminded, recurrence, is_daily_routine,
-              routine_template_id, routine_date_key, sync_target, sort_order,
+              stay_on_top, routine_template_id, routine_date_key, sync_target, sort_order,
               completed_at, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, 'todo', ?, NULL, 0, 'daily', 1, ?, ?, ?, ?, NULL, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, 'todo', ?, NULL, 0, 'daily', 1, ?, ?, ?, ?, ?, NULL, ?, ?)
           `)
           .run(
             newId,
@@ -276,6 +290,7 @@ export class TaskRepository {
             tpl.project,
             tpl.priority,
             null,
+            tpl.stayOnTop ? 1 : 0,
             tplId,
             todayKey,
             tpl.syncTarget,
@@ -327,6 +342,7 @@ export class TaskRepository {
           dueAt: nextDue,
           reminderAt: nextReminder,
           recurrence: task.recurrence,
+          stayOnTop: task.stayOnTop,
           syncTarget: task.syncTarget,
           subtasks: task.subtasks.map((s) => ({ title: s.title, isDone: false })),
         });

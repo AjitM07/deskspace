@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   reminded INTEGER NOT NULL DEFAULT 0,
   recurrence TEXT NOT NULL DEFAULT 'none',
   is_daily_routine INTEGER NOT NULL DEFAULT 0,
+  stay_on_top INTEGER NOT NULL DEFAULT 1,
   routine_template_id TEXT,
   routine_date_key TEXT,
   sync_target TEXT NOT NULL DEFAULT 'none',
@@ -977,6 +978,27 @@ export function runMigrations(db: DatabaseLike): void {
       ).run();
       db.prepare('INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)').run(
         13,
+        now
+      );
+    })();
+  }
+
+  const v14 = db
+    .prepare('SELECT version FROM schema_migrations WHERE version = 14')
+    .get() as { version: number } | undefined;
+
+  if (!v14) {
+    const now = Date.now();
+    db.transaction(() => {
+      const cols = db.prepare('PRAGMA table_info(tasks)').all() as Array<{ name: string }>;
+      if (!cols.some((c) => c.name === 'stay_on_top')) {
+        db.prepare('ALTER TABLE tasks ADD COLUMN stay_on_top INTEGER NOT NULL DEFAULT 1').run();
+      }
+      db.prepare(
+        "UPDATE tasks SET stay_on_top = CASE WHEN is_daily_routine = 1 OR recurrence = 'daily' THEN 1 ELSE 0 END"
+      ).run();
+      db.prepare('INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)').run(
+        14,
         now
       );
     })();

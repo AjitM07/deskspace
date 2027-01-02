@@ -101,6 +101,7 @@ export const TaskInputSchema = z.object({
   reminderAt: z.number().int().nullable().default(null),
   recurrence: z.enum(['none', 'daily', 'weekly', 'monthly']).default('none'),
   isDailyRoutine: z.boolean().optional().default(false),
+  stayOnTop: z.boolean().optional(),
   syncTarget: TaskSyncTargetSchema.optional().default('none'),
   subtasks: z
     .array(
